@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ipynb · md Viewer",
   "short_name": "ipynb-md-view",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "NotePDF 테마로 .ipynb · .md 파일을 보여 주고 PDF로 변환합니다",
   "minimum_chrome_version": "120",
   "icons": {

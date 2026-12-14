@@ -1,6 +1,6 @@
 {
   "name": "ipynb-md-view",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "Chrome extension: NotePDF-themed viewer and PDF converter for .ipynb and .md files",
   "scripts": {
