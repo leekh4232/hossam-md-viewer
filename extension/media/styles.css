@@ -46,7 +46,7 @@ html, body {
 }
 .pdf-cover-subtitle {
   font-size: 1.25em;
-  color: var(--text-muted, #6a737d);
+  color: var(--np-muted, #6a737d);
   margin: 0 0 2em;
 }
 .pdf-cover-author {

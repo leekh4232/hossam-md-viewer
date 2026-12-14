@@ -1,5 +1,5 @@
-// Viewer colour themes. `base` picks the Markdown Reader palette of the
-// document (light/dark); `code` is a highlight.js sheet in media/themes/ and
+// Viewer colour themes. `base` picks the tone of the document
+// sheet (light/dark); `code` is a highlight.js sheet in media/themes/ and
 // `codeVars` the code cell colours that go with it. The chrome and document
 // colours of each theme live in viewer.css under [data-viewer-theme="<id>"].
 // `swatch` is only for the theme menu: background, panel, accent.
@@ -8,14 +8,14 @@ export const THEMES = [
     id: 'light',
     label: 'Orca Light',
     base: 'light',
-    code: 'mdr-dark',
+    code: 'notepdf-dark',
     swatch: ['#ffffff', '#fafafa', '#171717'],
   },
   {
     id: 'dark',
     label: 'Orca Dark',
     base: 'dark',
-    code: 'mdr-dark',
+    code: 'notepdf-dark',
     swatch: ['#0a0a0a', '#171717', '#e5e5e5'],
   },
   {
@@ -71,7 +71,7 @@ export const THEMES = [
 
 // Code cell colours per highlight.js sheet: background, text, border, line numbers.
 export const CODE_VARS = {
-  'mdr-dark': ['#1d222a', '#c0c6d3', '#30363d', '#6a707c'],
+  'notepdf-dark': ['#1c212c', '#c8cdda', '#333947', '#9aa0ac'],
   vs: ['#f8f8f8', '#000000', '#e5e5e5', '#237893'],
   vs2015: ['#181818', '#dcdcdc', '#2b2b2b', '#6e7681'],
   github: ['#f6f8fa', '#24292e', '#d0d7de', '#8b949e'],

@@ -17,7 +17,7 @@ const mmView = $('v-mm-view');
 const bookmarks = $('v-bookmarks');
 
 const FONT_STEPS = [0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2];
-const RUNNING = "color:#909090;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;";
+const RUNNING = "color:#8a919c;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;";
 
 let settings = { ...DEFAULTS };
 let source = null; // { name, kind: 'ipynb' | 'md', url?: file URL, text }
@@ -33,9 +33,8 @@ function applyTheme(id) {
   const theme = themeById(id);
   root.dataset.viewerTheme = theme.id;
   root.dataset.viewerBase = theme.base;
-  root.dataset.mdrTheme = theme.base;
+  root.dataset.npTone = theme.base;
   const [bg, fg, border, lineNumber] = CODE_VARS[theme.code];
-  root.dataset.mdrCodeBlockTheme = isDark(bg) ? 'dark' : 'light';
   root.style.setProperty('--code-bg', bg);
   root.style.setProperty('--code-fg', fg);
   root.style.setProperty('--code-border', border);
@@ -58,11 +57,6 @@ function applyStyle(id) {
   $('v-style-name').textContent = style.label;
   styleMenu.querySelectorAll('[data-style-id]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.styleId === style.id)));
   fitTables();
-}
-
-function isDark(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255) < 128;
 }
 
 // `shrink` px comes off both sizes: the PDF prints one level (PDF_SHRINK)
@@ -116,12 +110,12 @@ function applyDocumentOptions() {
   root.dataset.tableNowrap = settings.tableNowrap;
   if (settings.showLineNumbers === 'auto') delete root.dataset.lineNumbers;
   else root.dataset.lineNumbers = settings.showLineNumbers;
-  const breakAt = { h1: 'h1', 'h1-h2': 'h1, .mdr-content h2' }[settings.pageBreakBefore];
+  const breakAt = { h1: 'h1', 'h1-h2': 'h1, .np-document h2' }[settings.pageBreakBefore];
   const css = [
-    settings.bodyFontFamily && `body .mdr-content, .mdr-content .markdown-body { font-family: ${settings.bodyFontFamily} !important; }`,
+    settings.bodyFontFamily && `body .np-document, .np-document .markdown-body { font-family: ${settings.bodyFontFamily} !important; }`,
     settings.codeFontFamily &&
-      `.mdr-content pre, .mdr-content code, .mdr-content .jp-RenderedText { font-family: ${settings.codeFontFamily} !important; }`,
-    breakAt && `@media print { .mdr-content ${breakAt} { break-before: page; } }`,
+      `.np-document pre, .np-document code, .np-document .jp-RenderedText { font-family: ${settings.codeFontFamily} !important; }`,
+    breakAt && `@media print { .np-document ${breakAt} { break-before: page; } }`,
   ].filter(Boolean);
   let style = $('v-user-css');
   if (!style) {
@@ -800,7 +794,7 @@ function refreshMinimap() {
   }
   const width = doc.offsetWidth;
   if (!width) return;
-  mmContent.innerHTML = `<article class="mdr-content">${doc.innerHTML}</article>`;
+  mmContent.innerHTML = `<article class="np-document">${doc.innerHTML}</article>`;
   mmContent.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
   mmContent.style.width = `${width}px`;
   mmScale = minimap.clientWidth / width;

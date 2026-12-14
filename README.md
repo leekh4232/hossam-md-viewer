@@ -1,6 +1,6 @@
 # ipynb · md Viewer
 
-[NotePDF](https://notepdf.hossam.kr) VS Code 확장의 크롬 확장 버전입니다. `.ipynb` · `.md` 파일을 NotePDF와 같은 테마(Indigo 페이지 테마 + Markdown Reader Dark 코드 테마)로 보여 주고 PDF로 변환합니다.
+[NotePDF](https://notepdf.hossam.kr) VS Code 확장의 크롬 확장 버전입니다. `.ipynb` · `.md` 파일을 NotePDF와 같은 테마(Indigo 페이지 테마 + NotePDF Dark 코드 테마)로 보여 주고 PDF로 변환합니다.
 
 ## 기능
 
@@ -106,3 +106,7 @@ npm run pack    # ipynb-md-view.zip
 ```
 
 `extension/media` 의 테마 CSS도 NotePDF의 `media` 에서 복사한 것입니다.
+
+## 라이선스
+
+[MIT](LICENSE). 함께 들어 있는 라이브러리 · 글꼴 · 코드 테마의 라이선스는 [extension/THIRD_PARTY_NOTICES.md](extension/THIRD_PARTY_NOTICES.md)에 있습니다.

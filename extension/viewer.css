@@ -1,8 +1,8 @@
 /*
  * Viewer chrome in the look of the Orca app: neutral greys, Geist, hairline
  * borders, flush panels and a compact header.
- * The document itself keeps NotePDF's sheets (mdr.css + indigo.css with the
- * mdr-dark code theme); the dark viewer theme only swaps their variables.
+ * The document itself keeps NotePDF's sheets (document.css + indigo.css with
+ * the notepdf-dark code theme); the dark viewer theme only swaps their variables.
  * Every chrome rule is scoped to #v-… ids so the page sheets do not reach it.
  */
 @font-face {
@@ -18,11 +18,11 @@
   --v-doc-w: 860px;
   --v-radius: 10px;
   --v-ui-font: "Geist", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
-  /* NotePDF's capture palette for the code cells (mdr-dark) */
-  --code-bg: #1d222a;
-  --code-fg: #c0c6d3;
-  --code-border: #30363d;
-  --line-number-color: #6a707c;
+  /* NotePDF's capture palette for the code cells (notepdf-dark) */
+  --code-bg: #1c212c;
+  --code-fg: #c8cdda;
+  --code-border: #333947;
+  --line-number-color: #9aa0ac;
 }
 :root[data-viewer-base="light"] {
   --v-bg: #ffffff;
@@ -64,7 +64,7 @@
   --v-teacher: #fcbb00;
   --v-live: #00c758;
 }
-/* Dark document: the Markdown Reader dark palette (data-mdr-theme="dark")
+/* Dark document: document.css in its dark tone (data-np-tone="dark")
    plus the indigo sheet's own colours, on Orca's background. */
 :root[data-page-theme="indigo"][data-viewer-base="dark"] {
   --indigo-ink: #f0f0f0;
@@ -81,10 +81,10 @@
   --indigo-info-bar: #6f8ff0;
   --indigo-ok-bg: #12291f;
   --indigo-ok-bar: #2fb38a;
-  --primary-color: #8c9cff;
-  --border-color: #2a2a2a;
-  --text-base: #f0f0f0;
-  --bg-base: #0a0a0a;
+  --np-accent: #8c9cff;
+  --np-line: #2a2a2a;
+  --np-ink: #f0f0f0;
+  --np-paper: #0a0a0a;
 }
 
 /* ---- Named themes: chrome colours, then the document on top of the base ---- */
@@ -97,8 +97,8 @@
   --v-bg: #1e1e1e; --v-panel: #252526; --v-surface: #252526; --v-muted: #2d2d2d;
   --v-line: #333333; --v-input: #3c3c3c; --v-ink: #cccccc; --v-sub: #9d9d9d; --v-faint: #8b8b8b;
   --v-hover: #2a2d2e; --v-active: #37373d; --v-primary: #0e639c; --v-primary-ink: #ffffff; --v-ring: #007fd4;
-  --bg-base: #1e1e1e; --indigo-ink: #d4d4d4; --text-base: #d4d4d4; --indigo-soft: #252526; --indigo-line: #3c3c3c;
-  --indigo-chip-line: #3c3c3c; --indigo-accent: #4fc1ff; --primary-color: #4fc1ff; --border-color: #3c3c3c;
+  --np-paper: #1e1e1e; --indigo-ink: #d4d4d4; --np-ink: #d4d4d4; --indigo-soft: #252526; --indigo-line: #3c3c3c;
+  --indigo-chip-line: #3c3c3c; --indigo-accent: #4fc1ff; --np-accent: #4fc1ff; --np-line: #3c3c3c;
 }
 :root[data-viewer-theme="github-light"] {
   --v-bg: #ffffff; --v-panel: #f6f8fa; --v-surface: #ffffff; --v-muted: #eff2f5;
@@ -109,49 +109,49 @@
   --v-bg: #0d1117; --v-panel: #151b23; --v-surface: #151b23; --v-muted: #212830;
   --v-line: #3d444d; --v-input: #3d444d; --v-ink: #f0f6fc; --v-sub: #9198a1; --v-faint: #7d8590;
   --v-hover: #212830; --v-active: #262c36; --v-primary: #238636; --v-primary-ink: #ffffff; --v-ring: #4493f8;
-  --bg-base: #0d1117; --indigo-ink: #f0f6fc; --text-base: #f0f6fc; --indigo-sub: #9198a1; --indigo-soft: #151b23;
-  --indigo-line: #3d444d; --indigo-chip-line: #3d444d; --indigo-accent: #4493f8; --primary-color: #4493f8; --border-color: #3d444d;
+  --np-paper: #0d1117; --indigo-ink: #f0f6fc; --np-ink: #f0f6fc; --indigo-sub: #9198a1; --indigo-soft: #151b23;
+  --indigo-line: #3d444d; --indigo-chip-line: #3d444d; --indigo-accent: #4493f8; --np-accent: #4493f8; --np-line: #3d444d;
 }
 :root[data-viewer-theme="dracula"] {
   --v-bg: #282a36; --v-panel: #21222c; --v-surface: #343746; --v-muted: #343746;
   --v-line: #191a21; --v-input: #44475a; --v-ink: #f8f8f2; --v-sub: #c0c2d1; --v-faint: #8b8fa8;
   --v-hover: #343746; --v-active: #44475a; --v-primary: #bd93f9; --v-primary-ink: #282a36; --v-ring: #bd93f9;
   --v-teacher: #ffb86c; --v-live: #50fa7b;
-  --bg-base: #282a36; --indigo-ink: #f8f8f2; --text-base: #f8f8f2; --indigo-sub: #c0c2d1; --indigo-soft: #343746;
-  --indigo-line: #44475a; --indigo-chip-line: #44475a; --indigo-accent: #bd93f9; --primary-color: #bd93f9; --border-color: #44475a;
+  --np-paper: #282a36; --indigo-ink: #f8f8f2; --np-ink: #f8f8f2; --indigo-sub: #c0c2d1; --indigo-soft: #343746;
+  --indigo-line: #44475a; --indigo-chip-line: #44475a; --indigo-accent: #bd93f9; --np-accent: #bd93f9; --np-line: #44475a;
 }
 :root[data-viewer-theme="one-dark"] {
   --v-bg: #282c34; --v-panel: #21252b; --v-surface: #2c313a; --v-muted: #2c313a;
   --v-line: #181a1f; --v-input: #3e4451; --v-ink: #d7dae0; --v-sub: #9da5b4; --v-faint: #7f848e;
   --v-hover: #2c313a; --v-active: #323842; --v-primary: #4d78cc; --v-primary-ink: #ffffff; --v-ring: #528bff;
-  --bg-base: #282c34; --indigo-ink: #d7dae0; --text-base: #d7dae0; --indigo-sub: #9da5b4; --indigo-soft: #2c313a;
-  --indigo-line: #3e4451; --indigo-chip-line: #3e4451; --indigo-accent: #61afef; --primary-color: #61afef; --border-color: #3e4451;
+  --np-paper: #282c34; --indigo-ink: #d7dae0; --np-ink: #d7dae0; --indigo-sub: #9da5b4; --indigo-soft: #2c313a;
+  --indigo-line: #3e4451; --indigo-chip-line: #3e4451; --indigo-accent: #61afef; --np-accent: #61afef; --np-line: #3e4451;
 }
 :root[data-viewer-theme="nord"] {
   --v-bg: #2e3440; --v-panel: #292e39; --v-surface: #3b4252; --v-muted: #3b4252;
   --v-line: #3b4252; --v-input: #4c566a; --v-ink: #eceff4; --v-sub: #b8c0cf; --v-faint: #8892a6;
   --v-hover: #3b4252; --v-active: #434c5e; --v-primary: #88c0d0; --v-primary-ink: #2e3440; --v-ring: #88c0d0;
   --v-teacher: #ebcb8b; --v-live: #a3be8c;
-  --bg-base: #2e3440; --indigo-ink: #eceff4; --text-base: #eceff4; --indigo-sub: #b8c0cf; --indigo-soft: #3b4252;
-  --indigo-line: #4c566a; --indigo-chip-line: #4c566a; --indigo-accent: #88c0d0; --primary-color: #88c0d0; --border-color: #4c566a;
+  --np-paper: #2e3440; --indigo-ink: #eceff4; --np-ink: #eceff4; --indigo-sub: #b8c0cf; --indigo-soft: #3b4252;
+  --indigo-line: #4c566a; --indigo-chip-line: #4c566a; --indigo-accent: #88c0d0; --np-accent: #88c0d0; --np-line: #4c566a;
 }
 /* Code size comes from the codeFontSize setting (applyFont sets the var);
    Indigo's 0.765rem (12.24px) is too small on screen. */
-.mdr-content .jp-InputArea-editor pre,
-.mdr-content .markdown-body pre {
+.np-document .jp-InputArea-editor pre,
+.np-document .markdown-body pre {
   font-size: var(--v-code-size, 0.765rem) !important;
 }
-.mdr-content .jp-InputArea-editor pre > code,
-.mdr-content .markdown-body pre > code {
+.np-document .jp-InputArea-editor pre > code,
+.np-document .markdown-body pre > code {
   font-family: inherit !important;
   font-size: inherit !important;
 }
 
 /* Code blocks take the code theme's colours (themes.js CODE_VARS), fenced
    blocks in Markdown included, so a page has one code look. */
-.mdr-content .jp-InputArea-editor pre.hljs,
-.mdr-content .markdown-body pre,
-.mdr-content .markdown-body pre.hljs {
+.np-document .jp-InputArea-editor pre.hljs,
+.np-document .markdown-body pre,
+.np-document .markdown-body pre.hljs {
   background: var(--code-bg);
   color: var(--code-fg);
   border-color: var(--code-border);
@@ -210,7 +210,7 @@ html,
 body {
   height: 100%;
   overflow: hidden;
-  background: var(--bg-base);
+  background: var(--np-paper);
 }
 body {
   margin: 0;
@@ -594,7 +594,7 @@ button {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
 }
-[data-color="yellow"] .v-hl { background: #fff07e; }
+[data-color="yellow"] .v-hl { background: #ffe7a3; }
 [data-color="green"] .v-hl { background: #b9f0c2; }
 [data-color="blue"] .v-hl { background: #b3daff; }
 [data-color="pink"] .v-hl { background: #ffc2dc; }
@@ -605,7 +605,7 @@ button {
   background: var(--v-line);
 }
 /* The highlighter prints as it shows. */
-.mdr-content mark {
+.np-document mark {
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -868,7 +868,7 @@ body:not(.v-left-open) #v-left {
   left: 0;
   right: 0;
   overflow: auto;
-  background: var(--bg-base);
+  background: var(--np-paper);
   scrollbar-width: thin;
   transition: left 0.2s ease, right 0.2s ease;
 }
@@ -891,7 +891,7 @@ body.v-right-open #v-viewer {
 body.v-no-doc #v-paper {
   display: none;
 }
-.mdr-content :is(h1, h2, h3, h4, h5, h6) {
+.np-document :is(h1, h2, h3, h4, h5, h6) {
   scroll-margin-top: 16px;
 }
 .v-flash-target {
@@ -1038,9 +1038,9 @@ body:not(.v-right-open) #v-right {
   left: 0;
   transform-origin: 0 0;
   pointer-events: none;
-  background: var(--bg-base);
+  background: var(--np-paper);
 }
-#v-mm-content .mdr-content {
+#v-mm-content .np-document {
   margin: 0;
 }
 #v-mm-content * {
@@ -1214,17 +1214,17 @@ body:not(.v-right-open) #v-right {
   #v-viewer {
     position: static;
     overflow: visible;
-    background: var(--bg-base);
+    background: var(--np-paper);
   }
   #v-paper {
     width: auto;
     margin: 0;
     padding: 0;
   }
-  .mdr-content :is(h1, h2, h3, h4, h5, h6) {
+  .np-document :is(h1, h2, h3, h4, h5, h6) {
     break-after: avoid;
   }
-  .mdr-content :is(img, svg, figure, tr, blockquote) {
+  .np-document :is(img, svg, figure, tr, blockquote) {
     break-inside: avoid;
   }
   .jp-PageBreakBefore {
@@ -1282,7 +1282,7 @@ body.v-resizing #v-right {
 
 /* ---- Tables that fit: leading columns hug their text, the last column
    takes the spare width (fitTables in viewer.js) ---- */
-.mdr-content table.v-fit :is(th, td):not(:last-child) {
+.np-document table.v-fit :is(th, td):not(:last-child) {
   width: 1%;
   white-space: nowrap;
 }

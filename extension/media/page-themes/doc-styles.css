@@ -14,10 +14,10 @@
   --indigo-body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", Helvetica, Arial, sans-serif;
   --indigo-code-font: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "D2Coding", monospace;
 }
-:root[data-doc-style="github"] .mdr-content {
+:root[data-doc-style="github"] .np-document {
   line-height: 1.6;
 }
-:root[data-doc-style="github"] .mdr-content :is(h1, h2, h3, h4, h5, h6) {
+:root[data-doc-style="github"] .np-document :is(h1, h2, h3, h4, h5, h6) {
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0;
@@ -25,39 +25,39 @@
   padding: 0;
   border: 0;
 }
-:root[data-doc-style="github"] .mdr-content :is(h1, h2) {
+:root[data-doc-style="github"] .np-document :is(h1, h2) {
   padding-bottom: 0.3em;
   border-bottom: 1px solid var(--indigo-line);
 }
-:root[data-doc-style="github"] .mdr-content h1 { font-size: 2em; }
-:root[data-doc-style="github"] .mdr-content h2 { font-size: 1.5em; }
-:root[data-doc-style="github"] .mdr-content h3 { font-size: 1.25em; }
-:root[data-doc-style="github"] .mdr-content h4 { font-size: 1em; }
-:root[data-doc-style="github"] .mdr-content h5 { font-size: 0.875em; }
-:root[data-doc-style="github"] .mdr-content h6 { font-size: 0.85em; color: var(--indigo-sub); }
-:root[data-doc-style="github"] .mdr-content p,
-:root[data-doc-style="github"] .mdr-content :is(ol, ul) {
+:root[data-doc-style="github"] .np-document h1 { font-size: 2em; }
+:root[data-doc-style="github"] .np-document h2 { font-size: 1.5em; }
+:root[data-doc-style="github"] .np-document h3 { font-size: 1.25em; }
+:root[data-doc-style="github"] .np-document h4 { font-size: 1em; }
+:root[data-doc-style="github"] .np-document h5 { font-size: 0.875em; }
+:root[data-doc-style="github"] .np-document h6 { font-size: 0.85em; color: var(--indigo-sub); }
+:root[data-doc-style="github"] .np-document p,
+:root[data-doc-style="github"] .np-document :is(ol, ul) {
   margin: 0 0 16px;
 }
-:root[data-doc-style="github"] .mdr-content :is(ol, ul) {
+:root[data-doc-style="github"] .np-document :is(ol, ul) {
   padding-left: 2em;
 }
-:root[data-doc-style="github"] .mdr-content li + li {
+:root[data-doc-style="github"] .np-document li + li {
   margin-top: 0.25em;
 }
-:root[data-doc-style="github"] .mdr-content a {
+:root[data-doc-style="github"] .np-document a {
   text-decoration: none;
 }
-:root[data-doc-style="github"] .mdr-content a:hover {
+:root[data-doc-style="github"] .np-document a:hover {
   text-decoration: underline;
 }
-:root[data-doc-style="github"] .mdr-content hr {
+:root[data-doc-style="github"] .np-document hr {
   height: 0.25em;
   margin: 24px 0;
   border: 0;
   background: var(--indigo-line);
 }
-:root[data-doc-style="github"] .mdr-content :not(pre) > code {
+:root[data-doc-style="github"] .np-document :not(pre) > code {
   font-size: 85%;
   padding: 0.2em 0.4em;
   border: 0;
@@ -66,7 +66,7 @@
 }
 /* Plain quotes: a grey bar and muted text. Coloured quotes look like GitHub
    alerts: the bar takes the kind's colour, no fill. */
-:root[data-doc-style="github"] .mdr-content blockquote {
+:root[data-doc-style="github"] .np-document blockquote {
   margin: 0 0 16px;
   padding: 0 1em;
   border-left: 0.25em solid var(--indigo-line);
@@ -74,44 +74,44 @@
   background: transparent;
   color: var(--indigo-sub);
 }
-:root[data-doc-style="github"] .mdr-content blockquote > :last-child {
+:root[data-doc-style="github"] .np-document blockquote > :last-child {
   margin-bottom: 0 !important;
 }
-:root[data-doc-style="github"] .mdr-content blockquote:is(.feedback-critical, .danger, .warning) {
+:root[data-doc-style="github"] .np-document blockquote:is(.feedback-critical, .danger, .warning) {
   border-left-color: var(--indigo-danger-bar);
   background: transparent;
   color: var(--indigo-ink);
 }
-:root[data-doc-style="github"] .mdr-content blockquote:is(.feedback-verdict, .info, .tip) {
+:root[data-doc-style="github"] .np-document blockquote:is(.feedback-verdict, .info, .tip) {
   border-left-color: var(--indigo-info-bar);
   background: transparent;
   color: var(--indigo-ink);
 }
-:root[data-doc-style="github"] .mdr-content blockquote.success {
+:root[data-doc-style="github"] .np-document blockquote.success {
   border-left-color: var(--indigo-ok-bar);
   background: transparent;
   color: var(--indigo-ink);
 }
-:root[data-doc-style="github"] .mdr-content blockquote.feedback-note {
+:root[data-doc-style="github"] .np-document blockquote.feedback-note {
   border-left-color: var(--indigo-note-bar);
   color: var(--indigo-ink);
 }
-:root[data-doc-style="github"] .mdr-content .markdown-alert {
+:root[data-doc-style="github"] .np-document .markdown-alert {
   border-radius: 0;
   background: transparent;
 }
-:root[data-doc-style="github"] .mdr-content table {
+:root[data-doc-style="github"] .np-document table {
   margin: 0 0 16px;
 }
-:root[data-doc-style="github"] .mdr-content :is(thead, th) {
+:root[data-doc-style="github"] .np-document :is(thead, th) {
   background: transparent;
   font-weight: 600;
 }
-:root[data-doc-style="github"] .mdr-content :is(th, td) {
+:root[data-doc-style="github"] .np-document :is(th, td) {
   padding: 6px 13px;
 }
-:root[data-doc-style="github"] .mdr-content tbody tr:nth-child(2n),
-:root[data-doc-style="github"] .mdr-content .jp-RenderedHTML tbody tr:nth-child(2n) td {
+:root[data-doc-style="github"] .np-document tbody tr:nth-child(2n),
+:root[data-doc-style="github"] .np-document .jp-RenderedHTML tbody tr:nth-child(2n) td {
   background: var(--indigo-soft);
 }
 
@@ -124,41 +124,41 @@
 :root[data-doc-style="notion"][data-viewer-base="dark"] {
   --ds-code-ink: #ff7369;
 }
-:root[data-doc-style="notion"] .mdr-content {
+:root[data-doc-style="notion"] .np-document {
   line-height: 1.75;
 }
-:root[data-doc-style="notion"] .mdr-content :is(h1, h2, h3, h4, h5, h6) {
+:root[data-doc-style="notion"] .np-document :is(h1, h2, h3, h4, h5, h6) {
   line-height: 1.3;
   letter-spacing: 0;
   padding: 0;
   border: 0;
   margin: 1.6em 0 0.4em;
 }
-:root[data-doc-style="notion"] .mdr-content h1 { font-size: 1.875em; font-weight: 700; margin-top: 1.4em; }
-:root[data-doc-style="notion"] .mdr-content h2 { font-size: 1.5em; font-weight: 600; }
-:root[data-doc-style="notion"] .mdr-content h3 { font-size: 1.25em; font-weight: 600; }
-:root[data-doc-style="notion"] .mdr-content :is(h4, h5, h6) { font-size: 1em; font-weight: 600; }
-:root[data-doc-style="notion"] .mdr-content p {
+:root[data-doc-style="notion"] .np-document h1 { font-size: 1.875em; font-weight: 700; margin-top: 1.4em; }
+:root[data-doc-style="notion"] .np-document h2 { font-size: 1.5em; font-weight: 600; }
+:root[data-doc-style="notion"] .np-document h3 { font-size: 1.25em; font-weight: 600; }
+:root[data-doc-style="notion"] .np-document :is(h4, h5, h6) { font-size: 1em; font-weight: 600; }
+:root[data-doc-style="notion"] .np-document p {
   margin: 0.25em 0 0.6em;
 }
-:root[data-doc-style="notion"] .mdr-content :is(ol, ul) {
+:root[data-doc-style="notion"] .np-document :is(ol, ul) {
   padding-left: 1.6em;
   margin: 0.25em 0 0.6em;
 }
-:root[data-doc-style="notion"] .mdr-content li {
+:root[data-doc-style="notion"] .np-document li {
   margin: 0.15em 0;
 }
-:root[data-doc-style="notion"] .mdr-content a {
+:root[data-doc-style="notion"] .np-document a {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--indigo-sub);
   text-underline-offset: 2px;
 }
-:root[data-doc-style="notion"] .mdr-content hr {
+:root[data-doc-style="notion"] .np-document hr {
   margin: 1em 0;
   border-top-color: var(--indigo-line);
 }
-:root[data-doc-style="notion"] .mdr-content :not(pre) > code {
+:root[data-doc-style="notion"] .np-document :not(pre) > code {
   font-size: 85%;
   padding: 0.2em 0.4em;
   border: 0;
@@ -168,40 +168,40 @@
 }
 /* Plain quotes: a thick ink bar, no fill. Coloured quotes become callouts:
    a tinted box without a bar. */
-:root[data-doc-style="notion"] .mdr-content blockquote {
+:root[data-doc-style="notion"] .np-document blockquote {
   margin: 0.5em 0 0.8em;
   padding: 0.1em 0.9em;
   border-left: 3px solid currentColor;
   border-radius: 0;
   background: transparent;
 }
-:root[data-doc-style="notion"] .mdr-content blockquote > :last-child {
+:root[data-doc-style="notion"] .np-document blockquote > :last-child {
   margin-bottom: 0 !important;
 }
-:root[data-doc-style="notion"] .mdr-content blockquote:is(.feedback, .info, .tip, .success, .warning, .danger),
-:root[data-doc-style="notion"] .mdr-content .markdown-alert {
+:root[data-doc-style="notion"] .np-document blockquote:is(.feedback, .info, .tip, .success, .warning, .danger),
+:root[data-doc-style="notion"] .np-document .markdown-alert {
   padding: 14px 16px;
   border: 0;
   border-radius: 6px;
 }
-:root[data-doc-style="notion"] .mdr-content blockquote:is(.feedback-note, .feedback) {
+:root[data-doc-style="notion"] .np-document blockquote:is(.feedback-note, .feedback) {
   background: var(--indigo-note-bg);
 }
-:root[data-doc-style="notion"] .mdr-content blockquote:is(.feedback-critical, .danger, .warning) {
+:root[data-doc-style="notion"] .np-document blockquote:is(.feedback-critical, .danger, .warning) {
   background: var(--indigo-danger-bg);
 }
-:root[data-doc-style="notion"] .mdr-content blockquote:is(.feedback-verdict, .info, .tip) {
+:root[data-doc-style="notion"] .np-document blockquote:is(.feedback-verdict, .info, .tip) {
   background: var(--indigo-info-bg);
 }
-:root[data-doc-style="notion"] .mdr-content blockquote.success {
+:root[data-doc-style="notion"] .np-document blockquote.success {
   background: var(--indigo-ok-bg);
 }
-:root[data-doc-style="notion"] .mdr-content :is(thead, th) {
+:root[data-doc-style="notion"] .np-document :is(thead, th) {
   background: var(--indigo-soft);
   font-weight: 600;
   color: var(--indigo-sub);
 }
-:root[data-doc-style="notion"] .mdr-content :is(th, td) {
+:root[data-doc-style="notion"] .np-document :is(th, td) {
   padding: 0.45em 0.75em;
 }
 
@@ -210,48 +210,48 @@
   --indigo-body-font: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", "Batang", "Times New Roman", serif;
   --indigo-code-font: "D2Coding", Menlo, Consolas, monospace;
 }
-:root[data-doc-style="academic"] .mdr-content {
+:root[data-doc-style="academic"] .np-document {
   line-height: 1.85;
 }
-:root[data-doc-style="academic"] .mdr-content :is(p, li) {
+:root[data-doc-style="academic"] .np-document :is(p, li) {
   text-align: justify;
 }
-:root[data-doc-style="academic"] .mdr-content :is(h1, h2, h3, h4, h5, h6) {
+:root[data-doc-style="academic"] .np-document :is(h1, h2, h3, h4, h5, h6) {
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: 0;
   padding: 0;
   border: 0;
 }
-:root[data-doc-style="academic"] .mdr-content h1 {
+:root[data-doc-style="academic"] .np-document h1 {
   font-size: 1.7em;
   text-align: center;
   margin: 36px 0 24px;
 }
-:root[data-doc-style="academic"] .mdr-content h2 {
+:root[data-doc-style="academic"] .np-document h2 {
   font-size: 1.3em;
   margin: 32px 0 10px;
 }
-:root[data-doc-style="academic"] .mdr-content h3 {
+:root[data-doc-style="academic"] .np-document h3 {
   font-size: 1.1em;
   margin: 24px 0 8px;
 }
-:root[data-doc-style="academic"] .mdr-content :is(h4, h5, h6) {
+:root[data-doc-style="academic"] .np-document :is(h4, h5, h6) {
   font-size: 1em;
   margin: 18px 0 6px;
 }
-:root[data-doc-style="academic"] .mdr-content p {
+:root[data-doc-style="academic"] .np-document p {
   margin: 0 0 0.8em;
 }
-:root[data-doc-style="academic"] .mdr-content a {
+:root[data-doc-style="academic"] .np-document a {
   text-decoration: none;
 }
-:root[data-doc-style="academic"] .mdr-content hr {
+:root[data-doc-style="academic"] .np-document hr {
   width: 30%;
   margin: 2em auto;
   border-top-color: var(--indigo-sub);
 }
-:root[data-doc-style="academic"] .mdr-content :not(pre) > code {
+:root[data-doc-style="academic"] .np-document :not(pre) > code {
   font-size: 0.9em;
   padding: 0;
   border: 0;
@@ -259,7 +259,7 @@
 }
 /* Plain quotes are indented, smaller and muted, like a block quotation.
    Coloured quotes keep a thin bar of their colour and no fill. */
-:root[data-doc-style="academic"] .mdr-content blockquote {
+:root[data-doc-style="academic"] .np-document blockquote {
   margin: 1em 2em;
   padding: 0;
   border: 0;
@@ -268,11 +268,11 @@
   color: var(--indigo-sub);
   font-size: 0.95em;
 }
-:root[data-doc-style="academic"] .mdr-content blockquote > :last-child {
+:root[data-doc-style="academic"] .np-document blockquote > :last-child {
   margin-bottom: 0 !important;
 }
-:root[data-doc-style="academic"] .mdr-content blockquote:is(.feedback, .info, .tip, .success, .warning, .danger),
-:root[data-doc-style="academic"] .mdr-content .markdown-alert {
+:root[data-doc-style="academic"] .np-document blockquote:is(.feedback, .info, .tip, .success, .warning, .danger),
+:root[data-doc-style="academic"] .np-document .markdown-alert {
   margin: 1em 0;
   padding: 0 0 0 1em;
   border-left: 2px solid var(--indigo-note-bar);
@@ -281,26 +281,26 @@
   color: var(--indigo-ink);
   font-size: 1em;
 }
-:root[data-doc-style="academic"] .mdr-content blockquote:is(.feedback-critical, .danger, .warning) { border-left-color: var(--indigo-danger-bar); }
-:root[data-doc-style="academic"] .mdr-content blockquote:is(.feedback-verdict, .info, .tip) { border-left-color: var(--indigo-info-bar); }
-:root[data-doc-style="academic"] .mdr-content blockquote.success { border-left-color: var(--indigo-ok-bar); }
+:root[data-doc-style="academic"] .np-document blockquote:is(.feedback-critical, .danger, .warning) { border-left-color: var(--indigo-danger-bar); }
+:root[data-doc-style="academic"] .np-document blockquote:is(.feedback-verdict, .info, .tip) { border-left-color: var(--indigo-info-bar); }
+:root[data-doc-style="academic"] .np-document blockquote.success { border-left-color: var(--indigo-ok-bar); }
 /* Tables in the booktabs manner: three horizontal rules, no grid. */
-:root[data-doc-style="academic"] .mdr-content table {
+:root[data-doc-style="academic"] .np-document table {
   border-top: 2px solid var(--indigo-ink);
   border-bottom: 2px solid var(--indigo-ink);
 }
-:root[data-doc-style="academic"] .mdr-content :is(thead, th),
-:root[data-doc-style="academic"] .mdr-content tr,
-:root[data-doc-style="academic"] .mdr-content tr:nth-child(2n),
-:root[data-doc-style="academic"] .mdr-content .jp-RenderedHTML tr:nth-child(even) td {
+:root[data-doc-style="academic"] .np-document :is(thead, th),
+:root[data-doc-style="academic"] .np-document tr,
+:root[data-doc-style="academic"] .np-document tr:nth-child(2n),
+:root[data-doc-style="academic"] .np-document .jp-RenderedHTML tr:nth-child(even) td {
   background: transparent;
 }
-:root[data-doc-style="academic"] .mdr-content :is(th, td) {
+:root[data-doc-style="academic"] .np-document :is(th, td) {
   border: 0;
   padding: 0.35em 0.8em;
   text-align: left;
 }
-:root[data-doc-style="academic"] .mdr-content thead th {
+:root[data-doc-style="academic"] .np-document thead th {
   border-bottom: 1px solid var(--indigo-ink);
 }
 
@@ -309,27 +309,27 @@
   --indigo-body-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --indigo-code-font: "JetBrains Mono", "SF Mono", Menlo, Consolas, "D2Coding", monospace;
 }
-:root[data-doc-style="obsidian"] .mdr-content {
+:root[data-doc-style="obsidian"] .np-document {
   line-height: 1.7;
 }
-:root[data-doc-style="obsidian"] .mdr-content :is(h1, h2, h3, h4, h5, h6) {
+:root[data-doc-style="obsidian"] .np-document :is(h1, h2, h3, h4, h5, h6) {
   line-height: 1.3;
   letter-spacing: 0;
   padding: 0;
   border: 0;
   margin: 1.4em 0 0.5em;
 }
-:root[data-doc-style="obsidian"] .mdr-content h1 { font-size: 1.8em; color: var(--indigo-accent); }
-:root[data-doc-style="obsidian"] .mdr-content h2 { font-size: 1.45em; color: color-mix(in srgb, var(--indigo-accent) 75%, var(--indigo-ink)); }
-:root[data-doc-style="obsidian"] .mdr-content h3 { font-size: 1.2em; color: color-mix(in srgb, var(--indigo-accent) 50%, var(--indigo-ink)); }
-:root[data-doc-style="obsidian"] .mdr-content :is(h4, h5, h6) { font-size: 1em; color: color-mix(in srgb, var(--indigo-accent) 30%, var(--indigo-ink)); }
-:root[data-doc-style="obsidian"] .mdr-content p {
+:root[data-doc-style="obsidian"] .np-document h1 { font-size: 1.8em; color: var(--indigo-accent); }
+:root[data-doc-style="obsidian"] .np-document h2 { font-size: 1.45em; color: color-mix(in srgb, var(--indigo-accent) 75%, var(--indigo-ink)); }
+:root[data-doc-style="obsidian"] .np-document h3 { font-size: 1.2em; color: color-mix(in srgb, var(--indigo-accent) 50%, var(--indigo-ink)); }
+:root[data-doc-style="obsidian"] .np-document :is(h4, h5, h6) { font-size: 1em; color: color-mix(in srgb, var(--indigo-accent) 30%, var(--indigo-ink)); }
+:root[data-doc-style="obsidian"] .np-document p {
   margin: 0 0 0.75em;
 }
-:root[data-doc-style="obsidian"] .mdr-content a {
+:root[data-doc-style="obsidian"] .np-document a {
   text-decoration: none;
 }
-:root[data-doc-style="obsidian"] .mdr-content :not(pre) > code {
+:root[data-doc-style="obsidian"] .np-document :not(pre) > code {
   font-size: 0.88em;
   padding: 0.1em 0.35em;
   border: 0;
@@ -339,18 +339,18 @@
 }
 /* Plain quotes: a thin accent bar. Coloured quotes become callouts: a light
    fill of the kind's colour with a bar of the same colour. */
-:root[data-doc-style="obsidian"] .mdr-content blockquote {
+:root[data-doc-style="obsidian"] .np-document blockquote {
   margin: 0.6em 0 1em;
   padding: 0.1em 1em;
   border-left: 2px solid var(--indigo-accent);
   border-radius: 0;
   background: transparent;
 }
-:root[data-doc-style="obsidian"] .mdr-content blockquote > :last-child {
+:root[data-doc-style="obsidian"] .np-document blockquote > :last-child {
   margin-bottom: 0 !important;
 }
-:root[data-doc-style="obsidian"] .mdr-content blockquote:is(.feedback, .info, .tip, .success, .warning, .danger),
-:root[data-doc-style="obsidian"] .mdr-content .markdown-alert {
+:root[data-doc-style="obsidian"] .np-document blockquote:is(.feedback, .info, .tip, .success, .warning, .danger),
+:root[data-doc-style="obsidian"] .np-document .markdown-alert {
   --ds-call: var(--indigo-note-bar);
   padding: 12px 16px;
   border: 0;
@@ -358,44 +358,44 @@
   border-radius: 4px;
   background: color-mix(in srgb, var(--ds-call) 11%, transparent);
 }
-:root[data-doc-style="obsidian"] .mdr-content blockquote:is(.feedback-critical, .danger, .warning) { --ds-call: var(--indigo-danger-bar); }
-:root[data-doc-style="obsidian"] .mdr-content blockquote:is(.feedback-verdict, .info, .tip) { --ds-call: var(--indigo-info-bar); }
-:root[data-doc-style="obsidian"] .mdr-content blockquote.success { --ds-call: var(--indigo-ok-bar); }
-:root[data-doc-style="obsidian"] .mdr-content blockquote:is(.feedback, .info, .tip, .success, .warning, .danger) > p:first-child strong {
+:root[data-doc-style="obsidian"] .np-document blockquote:is(.feedback-critical, .danger, .warning) { --ds-call: var(--indigo-danger-bar); }
+:root[data-doc-style="obsidian"] .np-document blockquote:is(.feedback-verdict, .info, .tip) { --ds-call: var(--indigo-info-bar); }
+:root[data-doc-style="obsidian"] .np-document blockquote.success { --ds-call: var(--indigo-ok-bar); }
+:root[data-doc-style="obsidian"] .np-document blockquote:is(.feedback, .info, .tip, .success, .warning, .danger) > p:first-child strong {
   color: var(--ds-call);
 }
-:root[data-doc-style="obsidian"] .mdr-content :is(thead, th) {
+:root[data-doc-style="obsidian"] .np-document :is(thead, th) {
   background: var(--indigo-soft);
   font-weight: 600;
 }
-:root[data-doc-style="obsidian"] .mdr-content :is(th, td) {
+:root[data-doc-style="obsidian"] .np-document :is(th, td) {
   padding: 0.4em 0.75em;
 }
 
 /* =================== Textbook (lecture notes) =================== */
 /* Headings in the manner of printed teaching material. The h2 marker is a
    plain block, not a number: lecture headings usually carry their own. */
-:root[data-doc-style="textbook"] .mdr-content :is(h1, h2, h3, h4, h5, h6) {
+:root[data-doc-style="textbook"] .np-document :is(h1, h2, h3, h4, h5, h6) {
   line-height: 1.35;
   letter-spacing: 0;
   padding: 0;
   border: 0;
 }
-:root[data-doc-style="textbook"] .mdr-content h1 {
+:root[data-doc-style="textbook"] .np-document h1 {
   font-size: 1.6em;
   margin: 32px 0 16px;
   padding: 10px 16px;
   border-radius: 8px;
   background: var(--indigo-accent);
-  color: var(--bg-base);
+  color: var(--np-paper);
 }
-:root[data-doc-style="textbook"] .mdr-content h2 {
+:root[data-doc-style="textbook"] .np-document h2 {
   font-size: 1.3em;
   margin: 28px 0 10px;
   padding: 0 0 6px 0;
   border-bottom: 1px solid var(--indigo-line);
 }
-:root[data-doc-style="textbook"] .mdr-content h2::before {
+:root[data-doc-style="textbook"] .np-document h2::before {
   content: "";
   display: inline-block;
   width: 0.55em;
@@ -405,30 +405,30 @@
   background: var(--indigo-accent);
   vertical-align: middle;
 }
-:root[data-doc-style="textbook"] .mdr-content h3 {
+:root[data-doc-style="textbook"] .np-document h3 {
   font-size: 1.1em;
   margin: 22px 0 6px;
   color: var(--indigo-accent);
 }
-:root[data-doc-style="textbook"] .mdr-content :is(h4, h5, h6) {
+:root[data-doc-style="textbook"] .np-document :is(h4, h5, h6) {
   font-size: 1em;
   margin: 18px 0 6px;
 }
-:root[data-doc-style="textbook"] .mdr-content :not(pre) > code {
+:root[data-doc-style="textbook"] .np-document :not(pre) > code {
   border: 0;
   border-radius: 3px;
   background: var(--indigo-note-bg);
 }
 /* Plain quotes: a soft box. Coloured quotes: an outlined box with a label
    pill on its top edge naming the kind. */
-:root[data-doc-style="textbook"] .mdr-content blockquote {
+:root[data-doc-style="textbook"] .np-document blockquote {
   margin: 12px 0 16px;
   padding: 10px 14px;
   border: 0;
   border-radius: 8px;
   background: var(--indigo-soft);
 }
-:root[data-doc-style="textbook"] .mdr-content blockquote:is(.feedback, .info, .tip, .success, .warning, .danger) {
+:root[data-doc-style="textbook"] .np-document blockquote:is(.feedback, .info, .tip, .success, .warning, .danger) {
   --ds-call: var(--indigo-note-bar);
   --ds-label: "메모";
   position: relative;
@@ -437,7 +437,7 @@
   border: 2px solid var(--ds-call);
   background: transparent;
 }
-:root[data-doc-style="textbook"] .mdr-content blockquote:is(.feedback, .info, .tip, .success, .warning, .danger)::before {
+:root[data-doc-style="textbook"] .np-document blockquote:is(.feedback, .info, .tip, .success, .warning, .danger)::before {
   content: var(--ds-label);
   position: absolute;
   top: -0.8em;
@@ -445,21 +445,21 @@
   padding: 0 10px;
   border-radius: 10px;
   background: var(--ds-call);
-  color: var(--bg-base);
+  color: var(--np-paper);
   font-size: 0.8em;
   font-weight: 700;
   line-height: 1.6;
 }
-:root[data-doc-style="textbook"] .mdr-content blockquote.feedback-verdict { --ds-call: var(--indigo-info-bar); --ds-label: "판정"; }
-:root[data-doc-style="textbook"] .mdr-content blockquote.feedback-critical { --ds-call: var(--indigo-danger-bar); --ds-label: "보완"; }
-:root[data-doc-style="textbook"] .mdr-content blockquote:is(.info, .tip) { --ds-call: var(--indigo-info-bar); --ds-label: "참고"; }
-:root[data-doc-style="textbook"] .mdr-content blockquote:is(.warning, .danger) { --ds-call: var(--indigo-danger-bar); --ds-label: "주의"; }
-:root[data-doc-style="textbook"] .mdr-content blockquote.success { --ds-call: var(--indigo-ok-bar); --ds-label: "확인"; }
-:root[data-doc-style="textbook"] .mdr-content :is(thead, th) {
+:root[data-doc-style="textbook"] .np-document blockquote.feedback-verdict { --ds-call: var(--indigo-info-bar); --ds-label: "판정"; }
+:root[data-doc-style="textbook"] .np-document blockquote.feedback-critical { --ds-call: var(--indigo-danger-bar); --ds-label: "보완"; }
+:root[data-doc-style="textbook"] .np-document blockquote:is(.info, .tip) { --ds-call: var(--indigo-info-bar); --ds-label: "참고"; }
+:root[data-doc-style="textbook"] .np-document blockquote:is(.warning, .danger) { --ds-call: var(--indigo-danger-bar); --ds-label: "주의"; }
+:root[data-doc-style="textbook"] .np-document blockquote.success { --ds-call: var(--indigo-ok-bar); --ds-label: "확인"; }
+:root[data-doc-style="textbook"] .np-document :is(thead, th) {
   background: var(--indigo-accent);
-  color: var(--bg-base);
+  color: var(--np-paper);
   font-weight: 700;
 }
-:root[data-doc-style="textbook"] .mdr-content th {
+:root[data-doc-style="textbook"] .np-document th {
   border-color: var(--indigo-accent);
 }

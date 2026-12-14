@@ -1,0 +1,308 @@
+/*
+ * NotePDF document sheet: the 'light' and 'dark' page themes, and the base the
+ * Indigo sheet builds on.
+ *
+ * Written for the markup render.ts produces, inside
+ * <html data-np-tone="light|dark"> ... <article class="np-document">.
+ * It loads after styles.css. Code cells take the --code-* colours of the
+ * selected code theme, never the ones below.
+ *
+ * html2canvas draws this page for the PDF, which limits the CSS: no
+ * color-mix(), no collapsed table borders, no ::before/::after on elements
+ * that hold block children (it turns them into real children, so :last-child
+ * stops matching and page cuts drift), and no letter-spacing on list items
+ * (the bullet lands on the text).
+ */
+
+/* ---- Tones ---- */
+:root[data-np-tone="light"] {
+  color-scheme: light;
+  --np-paper: #ffffff;
+  --np-ink: #242a33;
+  --np-muted: #626b79;
+  --np-line: #d6dbe1;
+  --np-fill: #f3f5f6;
+  --np-accent: #1d6a73;
+  --np-marker: #ffe7a3;
+  --np-kind-info: #2c62a8;
+  --np-kind-good: #2a7350;
+  --np-kind-care: #8a5c06;
+  --np-kind-stop: #ad3a34;
+}
+:root[data-np-tone="dark"] {
+  color-scheme: dark;
+  --np-paper: #15191e;
+  --np-ink: #dde2e7;
+  --np-muted: #9ba5b0;
+  --np-line: #353d46;
+  --np-fill: #1f252c;
+  --np-accent: #7fc6cc;
+  --np-marker: #e8d08a;
+  --np-kind-info: #8cb6ea;
+  --np-kind-good: #83c9a3;
+  --np-kind-care: #dcb766;
+  --np-kind-stop: #ec958d;
+}
+:root[data-np-tone] {
+  --np-text-font: "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+  --np-code-font: "D2Coding", Menlo, Consolas, "NanumGothicCoding", "Noto Sans KR", monospace;
+}
+
+/* ---- Sheet of paper ----
+   The article's vertical margin shows at the start and the end of the document
+   only, the side padding on every page. convert.ts subtracts the 30px from the
+   cover's height. flow-root keeps the margin inside the captured box. */
+html,
+body,
+#capture-root {
+  background: var(--np-paper);
+  color: var(--np-ink);
+}
+#capture-root {
+  display: flow-root;
+  padding: 0 7px;
+}
+.np-document {
+  --np-kind: var(--np-kind-info); /* callout colour unless a kind class sets it */
+  margin: 30px 0;
+  font-family: var(--np-text-font);
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.np-document .markdown-body {
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+/* One flowing column: block margins set the rhythm, not styles.css's gaps. */
+.np-document :is(.jp-Notebook, .jp-Cell, .jp-Cell-inputWrapper, .jp-Cell-outputWrapper) {
+  display: block;
+}
+
+/* ---- Headings: size and weight, one rule under the title ---- */
+.np-document :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.6em 0 0.5em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.np-document h1 {
+  margin: 0.9em 0 0.8em;
+  padding-bottom: 0.35em;
+  border-bottom: 3px solid var(--np-accent);
+  font-size: 1.8em;
+}
+.np-document h2 {
+  font-size: 1.4em;
+  color: var(--np-accent);
+}
+.np-document h3 {
+  font-size: 1.18em;
+}
+.np-document h4 {
+  font-size: 1.05em;
+}
+.np-document h5 {
+  font-size: 1em;
+}
+.np-document h6 {
+  font-size: 1em;
+  color: var(--np-muted);
+}
+
+/* ---- Running text ---- */
+.np-document :is(p, ul, ol, dl) {
+  margin: 0 0 0.85em;
+}
+.np-document :is(ul, ol) {
+  padding-left: 1.7em;
+}
+.np-document li > :is(ul, ol) {
+  margin: 0.25em 0 0.4em;
+}
+.np-document li + li {
+  margin-top: 0.25em;
+}
+.np-document dt {
+  font-weight: 700;
+}
+.np-document dd {
+  margin: 0 0 0.5em 1.7em;
+}
+.np-document a {
+  color: var(--np-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.np-document mark {
+  padding: 0.05em 0.15em;
+  background: var(--np-marker);
+  color: #242a33; /* the marker is light in both tones */
+}
+.np-document hr {
+  height: 0;
+  margin: 2em 0;
+  border: 0;
+  border-top: 1px solid var(--np-line);
+}
+.np-document :is(img, video, iframe, embed) {
+  max-width: 100%;
+}
+.np-document figure {
+  margin: 1.4em 0;
+  text-align: center;
+}
+.np-document figcaption {
+  margin-top: 0.4em;
+  font-size: 0.88em;
+  color: var(--np-muted);
+}
+
+/* ---- Quotes and callouts ----
+   Callouts only come from raw HTML in the document: a quote with a kind class,
+   or GitHub's .markdown-alert boxes. */
+.np-document blockquote {
+  margin: 1.2em 0;
+  padding: 0.1em 0 0.1em 1.2em;
+  border-left: 2px solid var(--np-accent);
+  color: var(--np-muted);
+}
+.np-document blockquote > :first-child {
+  margin-top: 0;
+}
+.np-document blockquote > :last-child {
+  margin-bottom: 0;
+}
+.np-document :is(blockquote:is(.info, .tip, .success, .warning, .danger), .markdown-alert) {
+  margin: 1.2em 0;
+  padding: 0.8em 1em;
+  border: 1px solid var(--np-kind);
+  border-radius: 4px;
+  color: inherit;
+}
+.np-document :is(.success, .markdown-alert-tip) {
+  --np-kind: var(--np-kind-good);
+}
+.np-document :is(.warning, .markdown-alert-warning, .markdown-alert-important) {
+  --np-kind: var(--np-kind-care);
+}
+.np-document :is(.danger, .markdown-alert-caution) {
+  --np-kind: var(--np-kind-stop);
+}
+.np-document .markdown-alert-title {
+  margin-bottom: 0.3em;
+  font-weight: 700;
+  color: var(--np-kind);
+}
+
+/* ---- Code ---- */
+.np-document :is(code, kbd, samp, pre) {
+  font-family: var(--np-code-font);
+}
+.np-document :not(pre) > :is(code, kbd, samp) {
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+  background: var(--np-fill);
+  font-size: 0.9em;
+}
+.np-document :not(pre) > kbd {
+  border: 1px solid var(--np-line);
+}
+.np-document .jp-InputArea-editor,
+.np-document .markdown-body pre {
+  margin: 1.1em 0;
+  padding: 14px 18px;
+  border: 1px solid var(--code-border);
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+}
+.np-document .markdown-body pre,
+.np-document .jp-InputArea-editor pre {
+  font-family: var(--np-code-font);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.np-document .jp-InputArea-editor pre.hljs {
+  padding-right: 0;
+}
+/* showLineNumbers 'auto' means none here; 'on' brings the gutter back. */
+html:not([data-line-numbers="on"]) .np-document .jp-LineNumbers {
+  display: none;
+}
+.np-document .jp-InputArea-editor pre.jp-LineNumbers {
+  padding-left: 0;
+  white-space: pre;
+}
+
+/* ---- Cell outputs ---- */
+.np-document .jp-OutputArea {
+  display: block;
+  margin: 1.1em 0;
+  padding: 10px 18px;
+  border: 1px solid var(--np-line);
+  border-radius: 4px;
+  background: var(--np-fill);
+  color: inherit;
+}
+.np-document .jp-OutputArea-error {
+  border-color: var(--np-kind-stop);
+}
+.np-document .jp-RenderedText {
+  font-family: var(--np-code-font);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.np-document :is(.jp-OutputArea-image, .jp-OutputArea-html) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.np-document .jp-OutputArea-image {
+  text-align: center;
+}
+.np-document .jp-RawCell pre {
+  border-color: var(--np-line);
+  background: var(--np-fill);
+}
+
+/* ---- Tables: rules between rows, no vertical lines ----
+   styles.css draws a grid; these rules replace it. Borders sit on one side of each cell because
+   html2canvas doubles collapsed ones. */
+.np-document table {
+  display: table;
+  width: 100%;
+  margin: 1.1em 0;
+  border: 0;
+  border-top: 2px solid var(--np-muted);
+  font-size: 0.88em;
+  line-height: 1.5;
+}
+.np-document table :is(th, td) {
+  padding: 0.5em 0.8em;
+  border: 0;
+  border-bottom: 1px solid var(--np-line);
+  background: none;
+}
+.np-document table th {
+  background: var(--np-fill);
+  font-weight: 700;
+}
+.np-document .jp-RenderedHTML tr:nth-child(even) td {
+  background: none;
+}
+.np-document td:first-child {
+  font-weight: 600;
+}
+/* tableNowrap: a first column kept on one line also hugs its text. */
+html[data-table-nowrap="first"] .np-document :is(th, td):first-child {
+  width: 1%;
+  white-space: nowrap;
+}
+.np-document :is(th, td):first-child code {
+  white-space: nowrap;
+}

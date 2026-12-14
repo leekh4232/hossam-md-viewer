@@ -1,0 +1,81 @@
+/*
+ * NotePDF Dark: highlight.js colours for code on a dark ground.
+ * Grouped by what a token does in the code. Every colour keeps a contrast of
+ * at least 4.5:1 on the background. themes.ts / themes.js repeat the
+ * background and text colour for the box around the code.
+ */
+.hljs {
+  background: #1c212c;
+  color: #c8cdda;
+}
+.hljs-comment {
+  color: #949aa8;
+  font-style: italic;
+}
+
+/* Words of the language */
+.hljs-keyword,
+.hljs-doctag,
+.hljs-template-tag {
+  color: #d4a9ea;
+}
+
+/* Names the code defines or calls */
+.hljs-title,
+.hljs-section,
+.hljs-link,
+.hljs-selector-id {
+  color: #97b4f7;
+}
+
+/* Names it gets from elsewhere: built-ins, types, classes, decorators */
+.hljs-built_in,
+.hljs-type,
+.hljs-title.class_,
+.hljs-selector-class,
+.hljs-meta {
+  color: #75c7b9;
+}
+
+/* Text */
+.hljs-string,
+.hljs-addition,
+.hljs-quote {
+  color: #9ec889;
+}
+
+/* Numbers and the names of attributes, options and keys */
+.hljs-number,
+.hljs-attr,
+.hljs-attribute,
+.hljs-property {
+  color: #edc36e;
+}
+
+/* Fixed values and special characters */
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-regexp,
+.hljs-char.escape_,
+.hljs-variable.language_ {
+  color: #76c1db;
+}
+
+/* Markup tags, placeholders, removed lines */
+.hljs-name,
+.hljs-selector-tag,
+.hljs-selector-attr,
+.hljs-selector-pseudo,
+.hljs-template-variable,
+.hljs-deletion {
+  color: #ed91a1;
+}
+
+/* Markdown source */
+.hljs-strong {
+  font-weight: 700;
+}
+.hljs-emphasis {
+  font-style: italic;
+}

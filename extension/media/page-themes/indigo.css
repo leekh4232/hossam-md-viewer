@@ -1,10 +1,8 @@
 /*
  * Indigo page theme.
  *
- * Loads after mdr.css (light palette) and mdr-overrides.css. Those sheets size
- * text with nested factors (p and li .9em, table cells .75em, inline code
- * .88rem), so here every text element gets one size relative to the body and
- * nothing compounds. The sizes are the print sizes of the reference document,
+ * Loads after document.css (light tone) and restyles it. Every text element
+ * gets one size relative to the body, so nothing compounds. The sizes are the print sizes of the reference document,
  * in em of the 10.5pt body: title 20pt, section 14pt, subsection 11.5pt,
  * tables 9.2pt, inline code .92em. With the default baseFontSize (16px) the
  * body is 14px (10.5pt).
@@ -33,13 +31,15 @@
   --indigo-ok-bar: #0f7b5f;
   --indigo-body-font: "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --indigo-code-font: "D2Coding", Menlo, Consolas, "Noto Sans KR", monospace;
-  --primary-color: #3b4cca;
-  --border-color: #d5dae4;
-  --text-base: #1c2333;
+  --np-ink: var(--indigo-ink);
+  --np-muted: var(--indigo-sub);
+  --np-line: var(--indigo-line);
+  --np-fill: var(--indigo-soft);
+  --np-accent: var(--indigo-accent);
 }
 
 /* ---- Body: one size, one line height ---- */
-[data-page-theme="indigo"] .mdr-content {
+[data-page-theme="indigo"] .np-document {
   font-family: var(--indigo-body-font);
   font-size: 0.875rem;
   line-height: 1.65;
@@ -54,31 +54,31 @@
 }
 /* Everything inside the body takes its size from the element it sits in;
    only the rules below change it. */
-[data-page-theme="indigo"] .mdr-content .markdown-body,
-[data-page-theme="indigo"] .mdr-content p,
-[data-page-theme="indigo"] .mdr-content li,
-[data-page-theme="indigo"] .mdr-content blockquote,
-[data-page-theme="indigo"] .mdr-content th,
-[data-page-theme="indigo"] .mdr-content td {
+[data-page-theme="indigo"] .np-document .markdown-body,
+[data-page-theme="indigo"] .np-document p,
+[data-page-theme="indigo"] .np-document li,
+[data-page-theme="indigo"] .np-document blockquote,
+[data-page-theme="indigo"] .np-document th,
+[data-page-theme="indigo"] .np-document td {
   font-size: inherit;
   line-height: inherit;
   letter-spacing: 0;
 }
 
 /* ---- Headings ---- */
-[data-page-theme="indigo"] .mdr-content h1,
-[data-page-theme="indigo"] .mdr-content h2,
-[data-page-theme="indigo"] .mdr-content h3,
-[data-page-theme="indigo"] .mdr-content h4,
-[data-page-theme="indigo"] .mdr-content h5,
-[data-page-theme="indigo"] .mdr-content h6 {
+[data-page-theme="indigo"] .np-document h1,
+[data-page-theme="indigo"] .np-document h2,
+[data-page-theme="indigo"] .np-document h3,
+[data-page-theme="indigo"] .np-document h4,
+[data-page-theme="indigo"] .np-document h5,
+[data-page-theme="indigo"] .np-document h6 {
   font-weight: 700;
   color: var(--indigo-ink);
   line-height: 1.65;
   padding: 0;
   border: 0;
 }
-[data-page-theme="indigo"] .mdr-content h1 {
+[data-page-theme="indigo"] .np-document h1 {
   font-size: 1.905em; /* 20pt */
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -87,59 +87,59 @@
   border-bottom: 2px solid var(--indigo-ink);
 }
 /* The document title at the very top keeps the page's top edge. */
-[data-page-theme="indigo"] .mdr-content .jp-Notebook > .jp-Cell:first-child .markdown-body > h1:first-child {
+[data-page-theme="indigo"] .np-document .jp-Notebook > .jp-Cell:first-child .markdown-body > h1:first-child {
   margin-top: 0;
 }
-[data-page-theme="indigo"] .mdr-content h2 {
+[data-page-theme="indigo"] .np-document h2 {
   font-size: 1.333em; /* 14pt */
   letter-spacing: -0.01em;
   margin: 30px 0 8px;
   padding-left: 10px;
   border-left: 5px solid var(--indigo-accent);
 }
-[data-page-theme="indigo"] .mdr-content h3 {
+[data-page-theme="indigo"] .np-document h3 {
   font-size: 1.095em; /* 11.5pt */
   margin: 22px 0 6px;
 }
-[data-page-theme="indigo"] .mdr-content h4 {
+[data-page-theme="indigo"] .np-document h4 {
   font-size: 1em;
   margin: 20px 0 6px;
 }
-[data-page-theme="indigo"] .mdr-content h5,
-[data-page-theme="indigo"] .mdr-content h6 {
+[data-page-theme="indigo"] .np-document h5,
+[data-page-theme="indigo"] .np-document h6 {
   font-size: 1em;
   margin: 18px 0 4px;
   color: var(--indigo-sub);
 }
 
 /* ---- Text blocks ---- */
-[data-page-theme="indigo"] .mdr-content p {
+[data-page-theme="indigo"] .np-document p {
   margin: 0 0 8px;
 }
-[data-page-theme="indigo"] .mdr-content strong,
-[data-page-theme="indigo"] .mdr-content b {
+[data-page-theme="indigo"] .np-document strong,
+[data-page-theme="indigo"] .np-document b {
   font-weight: 700;
 }
-[data-page-theme="indigo"] .mdr-content a {
+[data-page-theme="indigo"] .np-document a {
   color: var(--indigo-accent);
 }
-[data-page-theme="indigo"] .mdr-content hr {
+[data-page-theme="indigo"] .np-document hr {
   border: 0;
   border-top: 1px solid var(--indigo-line);
   margin: 20px 0;
 }
-[data-page-theme="indigo"] .mdr-content ol,
-[data-page-theme="indigo"] .mdr-content ul {
+[data-page-theme="indigo"] .np-document ol,
+[data-page-theme="indigo"] .np-document ul {
   padding-left: 20px;
   margin: 0 0 8px;
 }
-[data-page-theme="indigo"] .mdr-content ol ol,
-[data-page-theme="indigo"] .mdr-content ol ul,
-[data-page-theme="indigo"] .mdr-content ul ol,
-[data-page-theme="indigo"] .mdr-content ul ul {
+[data-page-theme="indigo"] .np-document ol ol,
+[data-page-theme="indigo"] .np-document ol ul,
+[data-page-theme="indigo"] .np-document ul ol,
+[data-page-theme="indigo"] .np-document ul ul {
   margin: 4px 0 8px;
 }
-[data-page-theme="indigo"] .mdr-content li {
+[data-page-theme="indigo"] .np-document li {
   padding-left: 0;
   margin: 0 0 0.25em;
 }
@@ -148,11 +148,11 @@
    glyphs right against the item, while a browser draws a 5px disc 17px before
    the text. Sizes in em of the 14px body, placed 2px above the baseline of
    the first line (line-height 1.65). */
-[data-page-theme="indigo"] .mdr-content ul > li {
+[data-page-theme="indigo"] .np-document ul > li {
   list-style: none;
   position: relative;
 }
-[data-page-theme="indigo"] .mdr-content ul > li::before {
+[data-page-theme="indigo"] .np-document ul > li::before {
   content: "";
   position: absolute;
   left: -1.214em;
@@ -162,7 +162,7 @@
   border-radius: 50%;
   background: currentColor;
 }
-[data-page-theme="indigo"] .mdr-content ul ul > li::before {
+[data-page-theme="indigo"] .np-document ul ul > li::before {
   left: -1.25em;
   top: 0.724em;
   width: 0.43em;
@@ -171,14 +171,14 @@
   border: 1px solid currentColor;
   background: transparent;
 }
-[data-page-theme="indigo"] .mdr-content ul ul ul > li::before {
+[data-page-theme="indigo"] .np-document ul ul ul > li::before {
   border: 0;
   border-radius: 0;
   background: currentColor;
 }
 
 /* ---- Inline code: a small chip ---- */
-[data-page-theme="indigo"] .mdr-content :not(pre) > code {
+[data-page-theme="indigo"] .np-document :not(pre) > code {
   font-family: var(--indigo-code-font);
   font-size: 0.92em;
   background: var(--indigo-soft);
@@ -187,69 +187,72 @@
   padding: 0 4px;
   color: var(--indigo-ink);
 }
-[data-page-theme="indigo"] .mdr-content h1 code,
-[data-page-theme="indigo"] .mdr-content h2 code,
-[data-page-theme="indigo"] .mdr-content h3 code {
+[data-page-theme="indigo"] .np-document h1 code,
+[data-page-theme="indigo"] .np-document h2 code,
+[data-page-theme="indigo"] .np-document h3 code {
   font-size: 0.92em;
 }
 
 /* ---- Code cells and fenced blocks: sizes in rem so the body size does not
-   change them (mdr-overrides.css sizes them from the 16px root) ---- */
-[data-page-theme="indigo"] .mdr-content .jp-InputArea-editor pre {
+   change them ---- */
+[data-page-theme="indigo"] .np-document .jp-InputArea-editor pre {
   font-family: var(--indigo-code-font);
   font-size: 0.765rem;
 }
-[data-page-theme="indigo"] .mdr-content .markdown-body pre {
+[data-page-theme="indigo"] .np-document .markdown-body pre {
   font-family: var(--indigo-code-font);
   font-size: 0.765rem;
   line-height: 1.5;
 }
-[data-page-theme="indigo"] .mdr-content .jp-RenderedText {
+[data-page-theme="indigo"] .np-document .jp-RenderedText {
   font-family: var(--indigo-code-font);
   font-size: 0.7225rem;
 }
-[data-page-theme="indigo"] .mdr-content .jp-OutputArea-html {
+[data-page-theme="indigo"] .np-document .jp-OutputArea-html {
   font-size: inherit;
 }
 
 /* ---- Tables: flat grid, soft header, 9.2pt ---- */
-[data-page-theme="indigo"] .mdr-content table {
+[data-page-theme="indigo"] .np-document table {
   width: 100%;
   font-size: 0.876em; /* 9.2pt */
   line-height: 1.65;
   margin: 7px 0 14px;
+  border-top: 1px solid var(--indigo-line);
+  border-left: 1px solid var(--indigo-line);
 }
-[data-page-theme="indigo"] .mdr-content thead,
-[data-page-theme="indigo"] .mdr-content th {
+[data-page-theme="indigo"] .np-document thead,
+[data-page-theme="indigo"] .np-document th {
   background: var(--indigo-soft);
   font-weight: 700;
 }
-[data-page-theme="indigo"] .mdr-content tr,
-[data-page-theme="indigo"] .mdr-content tr:nth-child(2n) {
+[data-page-theme="indigo"] .np-document tr,
+[data-page-theme="indigo"] .np-document tr:nth-child(2n) {
   background: transparent;
 }
-[data-page-theme="indigo"] .mdr-content th,
-[data-page-theme="indigo"] .mdr-content td {
-  border-color: var(--indigo-line);
+[data-page-theme="indigo"] .np-document th,
+[data-page-theme="indigo"] .np-document td {
+  border-right: 1px solid var(--indigo-line);
+  border-bottom: 1px solid var(--indigo-line);
   padding: 0.4em 0.6em;
   vertical-align: top;
   text-align: left;
 }
 /* Columns take the browser's automatic widths; the first column is not
-   squeezed to 1% (mdr-overrides.css), it only keeps the tableNowrap rule. */
-[data-page-theme="indigo"] .mdr-content th:first-child,
-[data-page-theme="indigo"] .mdr-content td:first-child {
+   squeezed to 1% (document.css), it only keeps the tableNowrap rule. */
+[data-page-theme="indigo"] .np-document th:first-child,
+[data-page-theme="indigo"] .np-document td:first-child {
   width: auto;
 }
-[data-page-theme="indigo"] .mdr-content td:first-child {
+[data-page-theme="indigo"] .np-document td:first-child {
   font-weight: inherit;
 }
-[data-page-theme="indigo"] .mdr-content .jp-RenderedHTML tr:nth-child(even) td {
+[data-page-theme="indigo"] .np-document .jp-RenderedHTML tr:nth-child(even) td {
   background: transparent;
 }
 
 /* ---- Quotes: tinted boxes with a colour bar ---- */
-[data-page-theme="indigo"] .mdr-content blockquote {
+[data-page-theme="indigo"] .np-document blockquote {
   position: static;
   break-inside: avoid; /* a box goes to the next page whole (see collectKeepTogether) */
   margin: 12px 0 18px;
@@ -260,47 +263,60 @@
   background: var(--indigo-note-bg);
   color: var(--indigo-ink);
 }
-[data-page-theme="indigo"] .mdr-content blockquote > p {
+[data-page-theme="indigo"] .np-document blockquote > p {
   margin: 0 0 8px;
 }
-/* The last block keeps its 8px bottom margin inside the box (mdr.css drops
-   it): with the 10px padding that is the space under the last line, and a
-   list that ends in a nested list gets the same space, not more. mdr.css
-   zeroes it with a five-:not() selector, hence !important. */
-[data-page-theme="indigo"] .mdr-content blockquote > :last-child {
+/* The last block keeps its 8px bottom margin inside the box (document.css
+   drops it): with the 10px padding that is the space under the last line, and
+   a list that ends in a nested list gets the same space, not more. */
+[data-page-theme="indigo"] .np-document blockquote > :last-child {
   margin-bottom: 8px !important;
 }
-[data-page-theme="indigo"] .mdr-content blockquote:before {
+[data-page-theme="indigo"] .np-document blockquote:before {
   content: none;
 }
-[data-page-theme="indigo"] .mdr-content blockquote.feedback-critical,
-[data-page-theme="indigo"] .mdr-content blockquote.danger,
-[data-page-theme="indigo"] .mdr-content blockquote.warning {
+[data-page-theme="indigo"] .np-document blockquote.feedback-critical,
+[data-page-theme="indigo"] .np-document blockquote.danger,
+[data-page-theme="indigo"] .np-document blockquote.warning {
   background: var(--indigo-danger-bg);
   border-left-color: var(--indigo-danger-bar);
 }
-[data-page-theme="indigo"] .mdr-content blockquote.feedback-verdict,
-[data-page-theme="indigo"] .mdr-content blockquote.info,
-[data-page-theme="indigo"] .mdr-content blockquote.tip {
+[data-page-theme="indigo"] .np-document blockquote.feedback-verdict,
+[data-page-theme="indigo"] .np-document blockquote.info,
+[data-page-theme="indigo"] .np-document blockquote.tip {
   background: var(--indigo-info-bg);
   border-left-color: var(--indigo-info-bar);
 }
-[data-page-theme="indigo"] .mdr-content blockquote.success {
+[data-page-theme="indigo"] .np-document blockquote.success {
   background: var(--indigo-ok-bg);
   border-left-color: var(--indigo-ok-bar);
 }
 /* Feedback boxes: the first line is the box label ("✏️ Feedback Note") at
    9.5pt; a verdict's first line is the verdict itself, at 11pt. */
-[data-page-theme="indigo"] .mdr-content blockquote.feedback > p:first-child {
+[data-page-theme="indigo"] .np-document blockquote.feedback > p:first-child {
   font-size: 0.905em;
 }
-[data-page-theme="indigo"] .mdr-content blockquote.feedback-verdict > p:first-child {
+[data-page-theme="indigo"] .np-document blockquote.feedback-verdict > p:first-child {
   font-size: 1.048em;
 }
 
 /* GitHub alerts follow the same box shape */
-[data-page-theme="indigo"] .mdr-content .markdown-alert {
+[data-page-theme="indigo"] .np-document .markdown-alert {
   padding: 10px 14px;
-  border-radius: 8px;
+  border: 0;
   border-left: 5px solid var(--indigo-info-bar);
+  border-radius: 8px;
+  background: var(--indigo-info-bg);
+}
+[data-page-theme="indigo"] .np-document .markdown-alert-tip {
+  background: var(--indigo-ok-bg);
+  border-left-color: var(--indigo-ok-bar);
+}
+[data-page-theme="indigo"] .np-document .markdown-alert-important {
+  background: var(--indigo-note-bg);
+  border-left-color: var(--indigo-note-bar);
+}
+[data-page-theme="indigo"] .np-document :is(.markdown-alert-warning, .markdown-alert-caution) {
+  background: var(--indigo-danger-bg);
+  border-left-color: var(--indigo-danger-bar);
 }
