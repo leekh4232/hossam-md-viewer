@@ -1,4 +1,4 @@
-import { loadSettings, saveSettings } from './settings.js';
+import { bindWebAccess, loadSettings, saveSettings } from './settings.js';
 
 const settings = await loadSettings();
 for (const key of ['autoOpen']) {
@@ -6,6 +6,8 @@ for (const key of ['autoOpen']) {
   box.checked = settings[key];
   box.addEventListener('change', () => saveSettings({ [key]: box.checked }));
 }
+
+bindWebAccess(document.getElementById('webAccess'));
 
 document.getElementById('open').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('viewer.html') });

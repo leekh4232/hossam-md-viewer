@@ -1,6 +1,6 @@
 // Options page, built from SCHEMA. Every change is saved at once; open
 // viewers pick it up through chrome.storage.onChanged.
-import { DEFAULTS, SCHEMA, loadSettings, saveSettings } from './settings.js';
+import { DEFAULTS, SCHEMA, bindWebAccess, loadSettings, saveSettings } from './settings.js';
 import { THEMES, DOC_STYLES } from './themes.js';
 
 const form = document.getElementById('form');
@@ -19,6 +19,8 @@ function control(field) {
   switch (field.type) {
     case 'toggle':
       return `<input class="switch" type="checkbox" id="${id}" ${value ? 'checked' : ''} />`;
+    case 'webAccess': // checked from the permission in bindWebAccess
+      return `<input class="switch" type="checkbox" id="${id}" />`;
     case 'number':
       return `<input type="number" id="${id}" min="${field.min}" max="${field.max}" step="${field.step}" value="${esc(value)}" /><span class="unit">${field.unit ?? ''}</span>`;
     case 'text':
@@ -95,6 +97,7 @@ function read(field, el) {
 let savedTimer = 0;
 function bind(field) {
   const el = document.getElementById(`f-${field.key}`);
+  if (field.type === 'webAccess') return bindWebAccess(el, flashSaved); // not stored: the permission is the value
   const commit = () => {
     const value = read(field, el);
     if (field.type === 'number') el.value = value;

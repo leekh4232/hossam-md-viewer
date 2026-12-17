@@ -23,10 +23,15 @@
     "webNavigation",
     "storage",
     "debugger",
-    "downloads"
+    "downloads",
+    "scripting"
   ],
   "host_permissions": [
     "file:///*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ],
   "options_ui": {
     "page": "options.html",

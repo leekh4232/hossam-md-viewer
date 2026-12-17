@@ -147,10 +147,35 @@ export const SCHEMA = [
     id: 'general',
     title: '일반',
     fields: [
-      { key: 'autoOpen', label: '파일 자동으로 열기', type: 'toggle', help: 'file:// 의 .ipynb · .md 를 이 뷰어로 엽니다' },
+      { key: 'autoOpen', label: '파일 자동으로 열기', type: 'toggle', help: 'file:// 의 .ipynb · .md 를 이 뷰어로 엽니다. 끄면 웹 주소의 파일도 자동으로 열지 않습니다' },
+      {
+        key: 'webAccess',
+        label: '웹 주소의 파일도 자동으로 열기',
+        type: 'webAccess',
+        help: 'http · https 주소의 .ipynb · .md 가운데 글자로 보이는 파일을 이 뷰어로 엽니다. 켤 때 크롬이 웹사이트 접근 권한을 묻습니다',
+      },
     ],
   },
 ];
+
+// The optional host permission behind "웹 주소의 파일도 자동으로 열기". The
+// permission itself is the setting, so the switch can never disagree with it.
+export const WEB_ACCESS = { origins: ['http://*/*', 'https://*/*'] };
+
+// Ties a switch (popup or options page) to the permission. Turning it on asks
+// Chrome inside the click, as Chrome requires; a refusal leaves it off. It
+// also follows changes made elsewhere (the other page, chrome://extensions).
+export function bindWebAccess(box, onChange) {
+  const show = async () => (box.checked = await chrome.permissions.contains(WEB_ACCESS));
+  void show();
+  chrome.permissions.onAdded.addListener(show);
+  chrome.permissions.onRemoved.addListener(show);
+  box.addEventListener('change', async () => {
+    if (box.checked) box.checked = await chrome.permissions.request(WEB_ACCESS);
+    else await chrome.permissions.remove(WEB_ACCESS);
+    onChange?.();
+  });
+}
 
 export async function loadSettings() {
   return chrome.storage.local.get(DEFAULTS);

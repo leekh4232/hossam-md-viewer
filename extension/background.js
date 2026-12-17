@@ -1,5 +1,5 @@
 // Opens .ipynb / .md files in the viewer page and prints the viewer to PDF.
-import { DEFAULTS } from './settings.js';
+import { DEFAULTS, WEB_ACCESS } from './settings.js';
 
 const VIEWER = chrome.runtime.getURL('viewer.html');
 const SOURCE = /\.(ipynb|md|markdown)$/i;
@@ -9,16 +9,47 @@ const SOURCE = /\.(ipynb|md|markdown)$/i;
 chrome.webNavigation.onBeforeNavigate.addListener(
   async ({ tabId, frameId, url }) => {
     if (frameId !== 0) return;
-    const { autoOpen } = await chrome.storage.local.get({ autoOpen: DEFAULTS.autoOpen });
-    if (!autoOpen) return;
     const path = new URL(url).pathname;
-    if (!SOURCE.test(decodeURIComponent(path))) return;
-    chrome.tabs.update(tabId, { url: `${VIEWER}?file=${encodeURIComponent(url)}` });
+    if (SOURCE.test(decodeURIComponent(path))) await openViewer(tabId, url);
   },
   { url: [{ schemes: ['file'] }] }
 );
 
+// Web addresses (http/https) need the optional host permission the user
+// grants from the popup or the options page. While it is granted, a content
+// script checks each .md / .markdown / .ipynb page and asks for the viewer.
+// The script is synced on every permission change and on install/update and
+// browser start, so it follows the permission even after a restart.
+const WEB_SCRIPT = 'web-source';
+
+async function syncWebScript() {
+  const granted = await chrome.permissions.contains(WEB_ACCESS);
+  const registered = (await chrome.scripting.getRegisteredContentScripts({ ids: [WEB_SCRIPT] })).length > 0;
+  if (granted && !registered) {
+    await chrome.scripting.registerContentScripts([
+      {
+        id: WEB_SCRIPT,
+        js: ['web-source.js'],
+        // The path of a match pattern may or may not include the query, so
+        // both forms are listed; web-source.js checks the path again.
+        matches: ['md', 'markdown', 'ipynb'].flatMap((ext) => [`*://*/*.${ext}`, `*://*/*.${ext}?*`]),
+        runAt: 'document_start',
+      },
+    ]);
+  } else if (!granted && registered) {
+    await chrome.scripting.unregisterContentScripts({ ids: [WEB_SCRIPT] });
+  }
+}
+chrome.permissions.onAdded.addListener(syncWebScript);
+chrome.permissions.onRemoved.addListener(syncWebScript);
+chrome.runtime.onInstalled.addListener(syncWebScript);
+chrome.runtime.onStartup.addListener(syncWebScript);
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.type === 'open-web' && sender.tab?.id !== undefined) {
+    void openViewer(sender.tab.id, sender.url);
+    return false;
+  }
   if (msg?.type === 'print' && sender.tab?.id !== undefined) {
     printTab(sender.tab.id, msg.options).then(
       (data) => reply({ ok: true, data }),
@@ -28,6 +59,13 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }
   return false;
 });
+
+// Shows a file:// or web document in the viewer, unless "파일 자동으로 열기"
+// is off (it covers both).
+async function openViewer(tabId, url) {
+  const { autoOpen } = await chrome.storage.local.get({ autoOpen: DEFAULTS.autoOpen });
+  if (autoOpen) chrome.tabs.update(tabId, { url: `${VIEWER}?file=${encodeURIComponent(url)}` });
+}
 
 // Page.printToPDF through the debugger: a real PDF with selectable text and
 // the running header/footer, without the print dialog. Chrome shows its
