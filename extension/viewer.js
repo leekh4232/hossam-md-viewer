@@ -2,6 +2,7 @@
 // sheets, and adds the outline sidebar, the minimap, theme and font controls
 // and PDF export (plain or with a password).
 import { renderMarkdown, renderNotebook } from './vendor/render.js';
+import { sanitizeHtml } from './vendor/sanitize.js';
 import { DEFAULTS, PAPER_SIZES, loadSettings, saveSettings, splitTags } from './settings.js';
 import { THEMES, CODE_VARS, DOC_STYLES, themeById, styleById } from './themes.js';
 
@@ -491,10 +492,11 @@ doc.addEventListener('click', (event) => {
 });
 
 // Parsed in a <template> so relative image paths are not requested from the
-// extension's own folder; they wait in data-src until resolveImages.
+// extension's own folder; they wait in data-src until resolveImages. Every
+// render passes here, so a web document is cleaned here too.
 function holdImages(html) {
   const template = document.createElement('template');
-  template.innerHTML = html;
+  template.innerHTML = isRemote(source?.url) ? sanitizeHtml(html) : html;
   template.content.querySelectorAll('img[src]').forEach((img) => {
     const raw = img.getAttribute('src');
     if (/^(data:|blob:|https?:)/i.test(raw)) return;
