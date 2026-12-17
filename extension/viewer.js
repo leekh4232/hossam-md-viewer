@@ -308,17 +308,39 @@ function readFileUrl(url, type = 'text') {
   });
 }
 
+// A document on a web server (http/https). It is read once and not watched,
+// and it cannot be written back, so the highlight toolbar stays closed.
+function isRemote(url) {
+  return /^https?:/i.test(url ?? '');
+}
+
+// 'no-cache' asks the server again on every open, so a reload shows the
+// current text rather than a cached copy.
+async function readRemote(url) {
+  const response = await fetch(url, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
+  return response.text();
+}
+
 function kindOf(name) {
   return /\.ipynb$/i.test(name) ? 'ipynb' : 'md';
 }
 
 async function openUrl(url) {
   const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || url);
+  const remote = isRemote(url);
   try {
-    const text = await readFileUrl(url);
+    const text = remote ? await readRemote(url) : await readFileUrl(url);
     show({ name, kind: kindOf(name), url, text }, true);
     startPolling();
-  } catch {
+  } catch (error) {
+    if (remote) {
+      // fetch() rejects with a TypeError when the server cannot be reached or
+      // does not allow the request (CORS); an HTTP error carries its status.
+      const reason = error instanceof TypeError ? '서버에 연결하지 못했거나 서버가 이 확장의 읽기를 허용하지 않았습니다' : error.message;
+      showEmpty(`${url} 을(를) 읽지 못했습니다. ${reason}`);
+      return;
+    }
     const allowed = await chrome.extension.isAllowedFileSchemeAccess();
     showEmpty(
       allowed
@@ -476,6 +498,15 @@ function holdImages(html) {
   template.content.querySelectorAll('img[src]').forEach((img) => {
     const raw = img.getAttribute('src');
     if (/^(data:|blob:|https?:)/i.test(raw)) return;
+    // Next to a web document the image is on the same server: load it there.
+    if (isRemote(source?.url)) {
+      try {
+        img.setAttribute('src', new URL(raw, source.url).href);
+      } catch {
+        // not a URL; leave it
+      }
+      return;
+    }
     const cached = source?.url ? cachedImage(raw) : null;
     img.dataset.src = raw;
     if (cached) img.setAttribute('src', cached);
@@ -530,7 +561,7 @@ let checking = false;
 
 function watching() {
   if (!settings.liveReload || !source) return false;
-  return Boolean(source.url || (source.handle && settings.watchDropped));
+  return Boolean((source.url && !isRemote(source.url)) || (source.handle && settings.watchDropped));
 }
 
 function updateLiveBadge() {
@@ -1488,6 +1519,7 @@ function selectText(start, end) {
 
 // Shows the toolbar over the selection when some of it can be marked.
 function openMarker() {
+  if (isRemote(source?.url)) return closeMarker();
   const selection = getSelection();
   const range = selection.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
   picked = range && source && doc.contains(range.commonAncestorContainer) ? pick(range) : null;
