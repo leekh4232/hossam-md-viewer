@@ -1,4 +1,4 @@
-# ipynb md Viewer 작업 지침
+# Hossam MD Viewer 작업 지침
 
 ## 수정사항 문서 반영
 

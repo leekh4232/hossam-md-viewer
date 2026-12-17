@@ -1,6 +1,6 @@
 # Third-party notices
 
-ipynb · md Viewer is released under the MIT License, copyright (c) 2026 이광호. It includes the work below, each under its own license. The document sheets in `media/page-themes` and the code theme `notepdf-dark.css` are this project's own.
+Hossam MD Viewer is released under the MIT License, copyright (c) 2026 이광호. It includes the work below, each under its own license. The document sheets in `media/page-themes` and the code theme `notepdf-dark.css` are this project's own.
 
 ## highlight.js 11.11.1 (BSD-3-Clause)
 

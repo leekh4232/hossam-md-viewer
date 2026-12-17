@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "ipynb · md Viewer",
-  "short_name": "ipynb-md-view",
+  "name": "Hossam MD Viewer",
+  "short_name": "Hossam MD",
   "version": "0.1.6",
   "description": "NotePDF 테마로 .ipynb · .md 파일을 보여 주고 PDF로 변환합니다",
   "minimum_chrome_version": "120",
@@ -12,7 +12,7 @@
     "128": "media/icon.png"
   },
   "action": {
-    "default_title": "ipynb · md Viewer",
+    "default_title": "Hossam MD Viewer",
     "default_popup": "popup.html"
   },
   "background": {
