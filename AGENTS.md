@@ -8,4 +8,4 @@
 
 - README.md: 저장소 맨 위의 `README.md`
 - 앱 소개 웹 페이지: https://hmv.hossam.kr/ , 원본은 이 저장소 `main` 가지의 `docs/` 폴더(GitHub Pages)
-- 블로그의 HossamApps 페이지: https://blog.hossam.kr/apps/ , 원본은 `hossam-blog` 저장소 `blog` 가지의 `_data/apps.yml`에 있는 「ipynb md Viewer」 카드와 카드 그림 `assets/img/apps/ipynb-md-viewer.jpg`
+- 블로그의 HossamApps 페이지: https://blog.hossam.kr/apps/ , 원본은 `hossam-blog` 저장소 `blog` 가지의 `_data/apps.yml`에 있는 「Hossam MD Viewer」 카드와 카드 그림 `assets/img/apps/hossam-md-viewer.jpg`

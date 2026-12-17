@@ -5,7 +5,7 @@
 import { createSign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
-const zipPath = process.argv[2] ?? 'ipynb-md-view.zip';
+const zipPath = process.argv[2] ?? 'hossam-md-viewer.zip';
 const { CWS_PUBLISHER_ID, CWS_EXTENSION_ID, CWS_SERVICE_ACCOUNT_KEY } = process.env;
 for (const [k, v] of Object.entries({ CWS_PUBLISHER_ID, CWS_EXTENSION_ID, CWS_SERVICE_ACCOUNT_KEY })) {
   if (!v) throw new Error(`${k} is not set`);

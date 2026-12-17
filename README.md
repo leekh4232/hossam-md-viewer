@@ -105,7 +105,7 @@ API는 새 항목을 만들 수 없으므로 첫 버전은 대시보드에서 �
 ```sh
 npm install
 npm run build   # extension/vendor/render.js · encrypt.js
-npm run pack    # ipynb-md-view.zip
+npm run pack    # hossam-md-viewer.zip
 ```
 
 `extension/media` 의 테마 CSS도 NotePDF의 `media` 에서 복사한 것입니다.

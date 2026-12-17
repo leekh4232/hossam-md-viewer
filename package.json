@@ -1,11 +1,11 @@
 {
-  "name": "ipynb-md-view",
+  "name": "hossam-md-viewer",
   "version": "0.1.6",
   "private": true,
   "description": "Chrome extension: NotePDF-themed viewer and PDF converter for .ipynb and .md files",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "pack": "node scripts/build.mjs && cd extension && zip -qr ../ipynb-md-view.zip . -x '.*'"
+    "pack": "node scripts/build.mjs && cd extension && zip -qr ../hossam-md-viewer.zip . -x '.*'"
   },
   "devDependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
