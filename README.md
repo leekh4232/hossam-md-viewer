@@ -69,6 +69,14 @@
 
 ## 설치
 
+### Chrome 웹 스토어
+
+1. [Chrome 웹 스토어의 Hossam MD Viewer](https://chromewebstore.google.com/detail/hossam-md-viewer/depgmdjdljbmcglpkliegjmfkgjciboo) 페이지에서 **Chrome에 추가**를 누릅니다.
+2. 확장의 **세부정보**에서 **파일 URL에 대한 액세스 허용**을 켭니다. 켜지 않으면 로컬 파일을 자동으로 열 수 없습니다.
+3. 웹 주소의 `.ipynb` · `.md` 도 뷰어로 보려면 팝업에서 **웹 주소의 파일도 자동으로 열기**를 켜고 크롬이 묻는 권한을 허용합니다.
+
+### 개발자 모드
+
 1. 저장소를 받습니다.
 2. 크롬에서 `chrome://extensions` 를 열고 **개발자 모드**를 켭니다.
 3. **압축해제된 확장 프로그램을 로드합니다**를 눌러 `extension` 폴더를 고릅니다.
