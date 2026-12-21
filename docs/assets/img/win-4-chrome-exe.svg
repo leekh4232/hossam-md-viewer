@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" width="720" height="360" role="img"><title>파일 고르기 창에서 C:\Program Files\Google\Chrome\Application 폴더로 가서 chrome.exe 를 고르고 「열기」를 누르는 그림</title><style>
+text{font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;fill:#1f1f1f}
+.s{fill:#666} .w{fill:#fff} .lk{fill:#1a73e8}
+.page{fill:#ffffff} .win{fill:#ffffff;stroke:#c7c7c7} .bar{fill:#f1f1f1}
+.ctl{fill:#f7f7f7;stroke:#bdbdbd} .pri{fill:#1a73e8} .sel{fill:#dbe7fb}
+.line{stroke:#d9d9d9} .ph{fill:#e6e6e6} .off{fill:#bdbdbd}
+.hl{fill:none;stroke:#E53935;stroke-width:3} .ar{stroke:#E53935;stroke-width:3;fill:none}
+@media (prefers-color-scheme: dark){
+text{fill:#ececec} .s{fill:#a8a8a8} .lk{fill:#8ab4f8}
+.page{fill:#161616} .win{fill:#202020;stroke:#4a4a4a} .bar{fill:#2b2b2b}
+.ctl{fill:#2f2f2f;stroke:#555} .pri{fill:#3b78e7} .sel{fill:#29416a}
+.line{stroke:#3a3a3a} .ph{fill:#3a3a3a} .off{fill:#5a5a5a}
+}
+</style><rect x="0" y="0" width="720" height="360" rx="6" class="page"/><rect x="40" y="20" width="640" height="320" rx="6" class="win"/><text x="54" y="42" font-size="13">연결 프로그램...</text><path d="M584 37h10M619 32h9v9h-9zM652 32l9 9M661 32l-9 9" class="line" fill="none" style="stroke-width:1.5"/><rect x="56" y="60" width="608" height="28" rx="4" class="ctl"/><text x="66" y="79" font-size="13">C:\Program Files\Google\Chrome\Application</text><text x="80" y="131" font-size="13">130.0.0.0</text><rect x="56" y="144" width="608" height="28" rx="4" class="sel"/><text x="80" y="163" font-size="13">chrome.exe</text><text x="80" y="195" font-size="13">chrome_proxy.exe</text><text x="56" y="288" font-size="13">파일 이름:</text><rect x="136" y="270" width="300" height="28" rx="4" class="ctl"/><text x="146" y="289" font-size="13">chrome.exe</text><rect x="52" y="56" width="616" height="36" rx="6" class="hl"/><circle cx="360" cy="36" r="13" fill="#E53935"/><text x="360" y="41" font-size="15" font-weight="700" text-anchor="middle" class="w">1</text><rect x="52" y="140" width="616" height="36" rx="6" class="hl"/><circle cx="32" cy="158" r="13" fill="#E53935"/><text x="32" y="163" font-size="15" font-weight="700" text-anchor="middle" class="w">2</text><rect x="480" y="292" width="86" height="30" rx="6" class="pri"/><text x="523" y="312" font-size="14" text-anchor="middle" class="w">열기</text><rect x="576" y="292" width="86" height="30" rx="6" class="ctl"/><text x="619" y="312" font-size="14" text-anchor="middle">취소</text><rect x="476" y="288" width="94" height="38" rx="6" class="hl"/><circle cx="456" cy="307" r="13" fill="#E53935"/><text x="456" y="312" font-size="15" font-weight="700" text-anchor="middle" class="w">3</text></svg>
