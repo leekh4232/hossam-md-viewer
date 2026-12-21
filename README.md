@@ -69,6 +69,8 @@
 
 ## 설치
 
+- 단계별 안내(설치 · 윈도우 · 맥 기본 프로그램 지정 · 문제 해결): [hmv.hossam.kr/install.html](https://hmv.hossam.kr/install.html)
+
 ### Chrome 웹 스토어
 
 1. [Chrome 웹 스토어의 Hossam MD Viewer](https://chromewebstore.google.com/detail/hossam-md-viewer/depgmdjdljbmcglpkliegjmfkgjciboo) 페이지에서 **Chrome에 추가**를 누름

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>맥 기본 프로그램 · Hossam MD Viewer</title>
+<meta name="description" content="macOS에서 .md · .ipynb 파일을 크롬으로 열리게 지정하는 방법입니다.">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.png" alt=""><span>Hossam MD Viewer</span></a>
+    <nav>
+      <a href="./">소개</a>
+      <a href="install.html">설치</a>
+      <a href="windows.html">윈도우 기본 프로그램</a>
+      <a href="mac.html" aria-current="page">맥 기본 프로그램</a>
+      <a href="troubleshooting.html">문제 해결</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap doc">
+<h1>맥 기본 프로그램</h1>
+  <p class="meta">.md · .ipynb 파일을 두 번 누르면 크롬에서 Hossam MD Viewer로 열리게 합니다.</p>
+
+  <div class="note">크롬 확장 프로그램은 macOS의 기본 응용 프로그램으로 직접 지정할 수 없습니다. 그래서 <b>파일을 Google Chrome으로 열리게 지정</b>하고, 크롬이 그 파일을 열 때 확장이 뷰어 화면으로 바꿔 보여 주는 방식으로 씁니다.</div>
+
+  <h2>동작 방식</h2>
+  <p>파일을 두 번 누르면 macOS가 크롬에 그 파일을 <code>file:///Users/...</code> 주소로 넘깁니다. 확장은 주소가 <code>.md</code> · <code>.markdown</code> · <code>.ipynb</code>로 끝나는 <code>file://</code> 주소를 보면, 크롬이 글자로 보여 주거나 내려받기 전에 그 탭을 뷰어 화면으로 바꿉니다. 이렇게 되려면 아래 두 가지가 먼저 되어 있어야 합니다.</p>
+  <ul>
+    <li><a href="install.html">설치</a> 안내의 <b>파일 URL에 대한 액세스 허용</b>이 켜져 있어야 합니다.</li>
+    <li>팝업의 <b>파일 자동으로 열기</b>가 켜져 있어야 합니다(처음 설치하면 켜져 있습니다).</li>
+  </ul>
+
+  <h2>준비: 파일 확장자 보이게 하기</h2>
+  <ol class="steps">
+    <li>Finder를 앞에 두고 메뉴 막대의 <b>Finder</b> → <b>설정…</b>(이전 macOS는 <b>환경설정…</b>)을 엽니다. 단축키는 ⌘ + , 입니다.</li>
+    <li><b>고급</b> 탭에서 <b>모든 파일 확장자 보기</b>에 체크합니다.</li>
+  </ol>
+
+  <h2>방법 1. 정보 가져오기로 모두 변경 (권장)</h2>
+  <ol class="steps">
+    <li>Finder에서 <code>.md</code> 파일 하나를 누릅니다.</li>
+    <li>⌘ + I를 누릅니다. 메뉴 막대의 <b>파일</b> → <b>정보 가져오기</b>와 같습니다.</li>
+    <li>정보 창에서 <b>다음으로 열기:</b> 부분을 펼칩니다(접혀 있으면 왼쪽 화살표를 누릅니다).</li>
+    <li>팝업 메뉴에서 <b>Google Chrome</b>을 고릅니다. 목록에 없으면 <b>기타…</b>를 눌러 <b>응용 프로그램</b> 폴더의 <b>Google Chrome</b>을 고르고 <b>추가</b>를 누릅니다.</li>
+    <li>아래의 <b>모두 변경…</b> 단추를 누릅니다.</li>
+    <li>「모든 유사한 문서를 이 응용 프로그램으로 열겠습니까?」처럼 묻는 창이 뜨면 <b>계속</b>을 누릅니다.</li>
+    <li><code>.ipynb</code> 파일 하나로 1~6을 한 번 더 합니다. <code>.markdown</code> 파일을 쓰신다면 그것도 같게 합니다.</li>
+  </ol>
+  <p><b>모두 변경…</b>을 누르지 않으면 그 파일 하나만 바뀝니다. 같은 확장자의 모든 파일이 크롬으로 열리게 하려면 꼭 눌러 주세요. macOS 판에 따라 창의 문구가 조금 다를 수 있습니다.</p>
+
+  <h2>방법 2. 한 번만 크롬으로 열기</h2>
+  <ol class="steps">
+    <li>Finder에서 파일을 Control 키를 누른 채 누르거나(두 손가락 클릭) 오른쪽 단추로 누릅니다.</li>
+    <li><b>다음으로 열기</b> → <b>Google Chrome</b>을 고릅니다.</li>
+  </ol>
+  <p>이 방법은 기본 프로그램을 바꾸지 않습니다. 두 번 눌러 늘 크롬으로 열려면 방법 1을 써 주세요.</p>
+
+  <h2>확인</h2>
+  <ol class="steps">
+    <li>Finder에서 <code>.md</code> 파일을 두 번 누릅니다.</li>
+    <li><code>.ipynb</code> 파일도 두 번 누릅니다.</li>
+  </ol>
+  <p><b>이렇게 보이면 성공입니다:</b> 크롬이 열리고 왼쪽에 목차가 있는 뷰어 화면이 보입니다. 주소창은 <code>chrome-extension://</code>으로 시작합니다. 글자만 보이거나 파일이 내려받아지면 <a href="troubleshooting.html">문제 해결</a>을 봐 주세요.</p>
+
+  <h2>함께 알아 두기</h2>
+  <ul>
+    <li><code>.ipynb</code>의 기본 프로그램을 크롬으로 바꾸면 두 번 눌러 열 때 VS Code나 Jupyter 대신 크롬이 열립니다. 노트북을 고치거나 실행할 때는 VS Code에서 <b>파일</b> → <b>열기…</b>로 여시면 됩니다.</li>
+    <li>다시 다른 앱으로 돌리려면 방법 1에서 그 앱을 고르고 <b>모두 변경…</b>을 누릅니다.</li>
+  </ul>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Hossam MD Viewer</span>
+    <span><a href="privacy.html">개인정보처리방침</a> · <a href="https://github.com/leekh4232/hossam-md-viewer">GitHub</a> · <a href="https://github.com/leekh4232/hossam-md-viewer/issues">문의</a></span>
+  </div>
+</footer>
+</body>
+</html>

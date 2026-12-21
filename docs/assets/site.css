@@ -48,12 +48,13 @@ code {
 
 /* top bar */
 .bar { border-bottom: 1px solid var(--line); }
-.bar .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 12px; }
+.bar .wrap { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; min-height: 56px; padding-top: 8px; padding-bottom: 8px; gap: 8px 12px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; }
 .brand img { width: 28px; height: 28px; border-radius: 7px; }
-.bar nav { display: flex; gap: 18px; font-size: 14px; }
+.bar nav { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
 .bar nav a { color: var(--sub); text-decoration: none; }
 .bar nav a:hover, .bar nav a[aria-current="page"] { color: var(--ink); }
+.bar nav a[aria-current="page"] { font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 
 /* landing */
 .hero { text-align: center; padding: 64px 0 36px; }
@@ -95,13 +96,17 @@ ol.steps li { margin: 6px 0; }
 .doc th, .doc td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
 .doc th { color: var(--ink); white-space: nowrap; font-weight: 600; }
 .doc td { color: var(--sub); }
+.doc h3 { font-size: 17px; margin: 28px 0 8px; }
+.doc b { color: var(--ink); }
 .note { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 12px 16px; margin: 16px 0; color: var(--sub); }
 
 footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 24px 0 40px; color: var(--faint); font-size: 14px; }
 footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 footer a { color: var(--sub); }
 .brand, .bar nav a { white-space: nowrap; }
+@media (max-width: 760px) {
+  .bar nav { width: 100%; }
+}
 @media (max-width: 520px) {
-  .bar nav { gap: 12px; font-size: 13px; }
-  .brand span { display: none; }
+  .bar nav { gap: 4px 12px; font-size: 13px; }
 }

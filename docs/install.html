@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>설치 · Hossam MD Viewer</title>
+<meta name="description" content="Hossam MD Viewer 크롬 확장 프로그램을 설치하고 파일 URL 액세스를 켜는 방법입니다.">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.png" alt=""><span>Hossam MD Viewer</span></a>
+    <nav>
+      <a href="./">소개</a>
+      <a href="install.html" aria-current="page">설치</a>
+      <a href="windows.html">윈도우 기본 프로그램</a>
+      <a href="mac.html">맥 기본 프로그램</a>
+      <a href="troubleshooting.html">문제 해결</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap doc">
+<h1>설치</h1>
+  <p class="meta">크롬에 Hossam MD Viewer를 설치하고 로컬 파일을 열 수 있게 설정합니다.</p>
+
+  <div class="note">2단계 <b>파일 URL에 대한 액세스 허용</b>을 켜지 않으면 내 컴퓨터의 .md · .ipynb 파일이 뷰어로 열리지 않습니다. 설치만 하고 넘어가지 마시고 꼭 켜 주세요.</div>
+
+  <h2>1. 크롬에 추가</h2>
+  <ol class="steps">
+    <li>크롬에서 <a href="https://chromewebstore.google.com/detail/hossam-md-viewer/depgmdjdljbmcglpkliegjmfkgjciboo">Chrome 웹 스토어의 Hossam MD Viewer</a> 페이지를 엽니다.</li>
+    <li>오른쪽 위의 <b>Chrome에 추가</b>를 누릅니다.</li>
+    <li>확인 창이 뜨면 <b>확장 프로그램 추가</b>를 누릅니다.</li>
+    <li>(선택) 주소창 오른쪽의 퍼즐 모양 <b>확장 프로그램</b> 단추를 누르고 Hossam MD Viewer 옆의 핀 단추를 누르면 툴바에 아이콘이 고정됩니다.</li>
+  </ol>
+  <p><b>이렇게 보이면 성공입니다:</b> 스토어 페이지의 단추가 <b>Chrome에서 삭제</b>로 바뀌고, 확장 프로그램 목록에 Hossam MD Viewer가 보입니다.</p>
+
+  <h2>2. 파일 URL에 대한 액세스 허용 켜기</h2>
+  <ol class="steps">
+    <li>크롬 주소창에 <code>chrome://extensions</code>를 입력하고 Enter를 누릅니다.</li>
+    <li>Hossam MD Viewer 칸에서 <b>세부정보</b>를 누릅니다.</li>
+    <li>아래로 내려 <b>파일 URL에 대한 액세스 허용</b> 스위치를 켭니다.</li>
+  </ol>
+  <p>툴바의 Hossam MD Viewer 아이콘을 눌러 팝업을 열었을 때 「로컬 파일을 열려면 <b>파일 URL에 대한 액세스 허용</b>을 켜 주세요」 안내가 보이면 아직 꺼져 있는 것입니다. 안내 아래의 <b>확장 프로그램 설정 열기</b> 단추를 누르면 위 화면으로 바로 갑니다.</p>
+  <p><b>이렇게 보이면 성공입니다:</b> 팝업을 열었을 때 위 안내가 보이지 않습니다.</p>
+
+  <h2>3. 열리는지 확인</h2>
+  <ol class="steps">
+    <li>팝업의 <b>파일 자동으로 열기</b>가 켜져 있는지 봅니다. 처음 설치하면 켜져 있습니다.</li>
+    <li>내 컴퓨터의 .md 또는 .ipynb 파일 하나를 크롬 창 위에 끌어다 놓습니다.</li>
+  </ol>
+  <p><b>이렇게 보이면 성공입니다:</b> 글자만 보이는 화면이나 내려받기 대신, 왼쪽에 목차가 있고 가운데에 문서가 꾸며진 뷰어 화면이 열립니다. 이때 주소창은 <code>chrome-extension://</code>으로 시작합니다.</p>
+  <p>매번 끌어다 놓지 않고 파일을 두 번 눌러 바로 열려면 운영체제에서 기본 프로그램을 지정합니다. <a href="windows.html">윈도우 기본 프로그램</a> 또는 <a href="mac.html">맥 기본 프로그램</a> 안내를 따라 해 주세요.</p>
+
+  <h2>4. 웹 주소의 파일 열기 (선택)</h2>
+  <p>인터넷 주소(http · https)에 있는 .md · .ipynb 파일도 뷰어로 보려면 따로 켭니다. 로컬 파일만 보신다면 건너뛰셔도 됩니다.</p>
+  <ol class="steps">
+    <li>팝업에서 <b>웹 주소의 파일도 자동으로 열기</b>를 켭니다.</li>
+    <li>크롬이 웹사이트 접근 권한을 묻는 창을 띄우면 <b>허용</b>을 누릅니다.</li>
+  </ol>
+  <p>서버가 글자로 보내 주는 문서만 뷰어로 넘어갑니다. GitHub의 파일 보기 화면처럼 HTML로 된 페이지나, 서버가 내려받기로 보내는 파일은 그대로 둡니다. 끄면 크롬에 준 권한도 돌려줍니다.</p>
+
+  <h2>개발자 모드로 설치</h2>
+  <p>스토어를 쓸 수 없을 때는 저장소에서 받아 직접 설치하실 수 있습니다.</p>
+  <ol class="steps">
+    <li><a href="https://github.com/leekh4232/hossam-md-viewer">GitHub 저장소</a>에서 <b>Code → Download ZIP</b>으로 받아 압축을 풉니다.</li>
+    <li>크롬 주소창에 <code>chrome://extensions</code>를 입력하고 오른쪽 위의 <b>개발자 모드</b>를 켭니다.</li>
+    <li><b>압축해제된 확장 프로그램을 로드합니다</b>를 눌러 압축을 푼 폴더 안의 <code>extension</code> 폴더를 고릅니다.</li>
+    <li>위 2단계처럼 <b>세부정보</b>에서 <b>파일 URL에 대한 액세스 허용</b>을 켭니다.</li>
+  </ol>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Hossam MD Viewer</span>
+    <span><a href="privacy.html">개인정보처리방침</a> · <a href="https://github.com/leekh4232/hossam-md-viewer">GitHub</a> · <a href="https://github.com/leekh4232/hossam-md-viewer/issues">문의</a></span>
+  </div>
+</footer>
+</body>
+</html>
