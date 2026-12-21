@@ -1,6 +1,6 @@
 # Hossam MD Viewer
 
-[NotePDF](https://notepdf.hossam.kr) VS Code 확장의 크롬 확장 버전입니다. `.ipynb` · `.md` 파일을 NotePDF와 같은 테마(Indigo 페이지 테마 + NotePDF Dark 코드 테마)로 보여 주고 PDF로 변환합니다.
+[NotePDF](https://notepdf.hossam.kr) VS Code 확장의 크롬 확장 버전임. `.ipynb` · `.md` 파일을 NotePDF와 같은 테마(Indigo 페이지 테마 + NotePDF Dark 코드 테마)로 보여 주고 PDF로 변환함
 
 ## 기능
 
@@ -26,7 +26,7 @@
 
 ## 환경 설정
 
-툴바의 톱니바퀴 단추, 팝업의 **환경 설정 열기**, 또는 `chrome://extensions` 의 **확장 프로그램 옵션**에서 엽니다. 바꾸는 즉시 저장되고 열려 있는 뷰어에 바로 반영됩니다. 이름과 기본값은 NotePDF 설정을 따랐습니다.
+툴바의 톱니바퀴 단추, 팝업의 **환경 설정 열기**, 또는 `chrome://extensions` 의 **확장 프로그램 옵션**에서 열 수 있음. 바꾸는 즉시 저장되고 열려 있는 뷰어에 바로 반영됨. 이름과 기본값은 NotePDF 설정을 따름
 
 <details>
 <summary>설정 전체 목록</summary>
@@ -71,32 +71,32 @@
 
 ### Chrome 웹 스토어
 
-1. [Chrome 웹 스토어의 Hossam MD Viewer](https://chromewebstore.google.com/detail/hossam-md-viewer/depgmdjdljbmcglpkliegjmfkgjciboo) 페이지에서 **Chrome에 추가**를 누릅니다.
-2. 확장의 **세부정보**에서 **파일 URL에 대한 액세스 허용**을 켭니다. 켜지 않으면 로컬 파일을 자동으로 열 수 없습니다.
-3. 웹 주소의 `.ipynb` · `.md` 도 뷰어로 보려면 팝업에서 **웹 주소의 파일도 자동으로 열기**를 켜고 크롬이 묻는 권한을 허용합니다.
+1. [Chrome 웹 스토어의 Hossam MD Viewer](https://chromewebstore.google.com/detail/hossam-md-viewer/depgmdjdljbmcglpkliegjmfkgjciboo) 페이지에서 **Chrome에 추가**를 누름
+2. 확장의 **세부정보**에서 **파일 URL에 대한 액세스 허용**을 켬. 켜지 않으면 로컬 파일을 자동으로 열 수 없음
+3. 웹 주소의 `.ipynb` · `.md` 도 뷰어로 보려면 팝업에서 **웹 주소의 파일도 자동으로 열기**를 켜고 크롬이 묻는 권한을 허용함
 
 ### 개발자 모드
 
-1. 저장소를 받습니다.
-2. 크롬에서 `chrome://extensions` 를 열고 **개발자 모드**를 켭니다.
-3. **압축해제된 확장 프로그램을 로드합니다**를 눌러 `extension` 폴더를 고릅니다.
-4. 확장의 **세부정보**에서 **파일 URL에 대한 액세스 허용**을 켭니다. 켜지 않으면 로컬 파일을 자동으로 열 수 없습니다.
-5. 웹 주소의 `.ipynb` · `.md` 도 뷰어로 보려면 팝업에서 **웹 주소의 파일도 자동으로 열기**를 켜고 크롬이 묻는 권한을 허용합니다.
+1. 저장소를 받음
+2. 크롬에서 `chrome://extensions` 를 열고 **개발자 모드**를 켬
+3. **압축해제된 확장 프로그램을 로드합니다**를 눌러 `extension` 폴더를 고름
+4. 확장의 **세부정보**에서 **파일 URL에 대한 액세스 허용**을 켬. 켜지 않으면 로컬 파일을 자동으로 열 수 없음
+5. 웹 주소의 `.ipynb` · `.md` 도 뷰어로 보려면 팝업에서 **웹 주소의 파일도 자동으로 열기**를 켜고 크롬이 묻는 권한을 허용함
 
 ## PDF 변환 방식
 
-`chrome.debugger` 의 `Page.printToPDF` 로 만듭니다. 변환하는 동안 크롬 위쪽에 "디버깅을 시작했습니다" 알림줄이 잠깐 보입니다. 그 탭에 개발자 도구가 열려 있으면 변환할 수 없습니다.
+`chrome.debugger` 의 `Page.printToPDF` 로 만듦. 변환하는 동안 크롬 위쪽에 "디버깅을 시작했습니다" 알림줄이 잠깐 보임. 그 탭에 개발자 도구가 열려 있으면 변환할 수 없음
 
 ## 배포
 
-`main` 에 push한 커밋 메시지에 `build` 가 들어 있을 때만 `.github/workflows/build-and-publish.yml` 이 돕니다. NotePDF와 같은 방식입니다.
+`main` 에 push한 커밋 메시지에 `build` 가 들어 있을 때만 `.github/workflows/build-and-publish.yml` 이 실행됨. NotePDF와 같은 방식임
 
 - 버전 올림: 메시지에 `major` · `minor` 가 있으면 그 자리, 없으면 patch. `package.json` 과 `extension/manifest.json` 을 함께 올림
 - 묶기: `npm run pack` 으로 zip을 만듦
 - 스토어 제출: Chrome Web Store API v2로 올리고 심사를 요청함. 심사를 통과하면 대시보드에 정한 공개 범위로 나감
 - 기록: `chore: release vX.Y.Z [skip ci]` 커밋과 태그를 push하고 GitHub Release에 zip을 붙임
 
-저장소 Secrets에 아래 세 값이 있어야 스토어에 제출합니다. 없으면 스토어 단계만 건너뛰고 Release는 만듭니다.
+저장소 Secrets에 아래 세 값이 있어야 스토어에 제출함. 없으면 스토어 단계만 건너뛰고 Release는 만듦
 
 | Secret | 값 |
 |:--|:--|
@@ -104,20 +104,20 @@
 | `CWS_EXTENSION_ID` | 스토어 항목 ID(32자) |
 | `CWS_SERVICE_ACCOUNT_KEY` | Chrome Web Store API를 켠 Google Cloud 서비스 계정의 JSON 키 전체. 이 계정 이메일을 대시보드 **Account** 에 추가해야 함 |
 
-API는 새 항목을 만들 수 없으므로 첫 버전은 대시보드에서 직접 올리고 스토어 등록정보 · 개인정보 탭을 채워야 합니다.
+API는 새 항목을 만들 수 없으므로 첫 버전은 대시보드에서 직접 올리고 스토어 등록정보 · 개인정보 탭을 채워야 함
 
 ## 개발
 
-렌더러 `src/render.ts` · `src/notebook.ts` 는 NotePDF에서 그대로 가져왔습니다. 암호화 `src/encrypt.ts` 는 NotePDF와 같은 `@cantoo/pdf-lib` 를 씁니다. 고친 뒤 번들을 다시 만듭니다.
+렌더러 `src/render.ts` · `src/notebook.ts` 는 NotePDF에서 그대로 가져옴. 암호화 `src/encrypt.ts` 는 NotePDF와 같은 `@cantoo/pdf-lib` 를 씀. 고친 뒤 번들을 다시 만듦
 
 ```sh
 npm install
-npm run build   # extension/vendor/render.js · encrypt.js
+npm run build   # extension/vendor/render.js · encrypt.js · sanitize.js
 npm run pack    # hossam-md-viewer.zip
 ```
 
-`extension/media` 의 테마 CSS도 NotePDF의 `media` 에서 복사한 것입니다.
+`extension/media` 의 테마 CSS도 NotePDF의 `media` 에서 복사한 것임
 
 ## 라이선스
 
-[MIT](LICENSE). 함께 들어 있는 라이브러리 · 글꼴 · 코드 테마의 라이선스는 [extension/THIRD_PARTY_NOTICES.md](extension/THIRD_PARTY_NOTICES.md)에 있습니다.
+[MIT](LICENSE). 함께 들어 있는 라이브러리 · 글꼴 · 코드 테마의 라이선스는 [extension/THIRD_PARTY_NOTICES.md](extension/THIRD_PARTY_NOTICES.md)에 있음
