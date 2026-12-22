@@ -955,6 +955,9 @@ body.v-no-doc #v-paper {
 .v-drop .v-hint:empty {
   display: none;
 }
+#v-reopen {
+  margin-top: 12px;
+}
 
 /* ---- Right: minimap ---- */
 #v-right {
