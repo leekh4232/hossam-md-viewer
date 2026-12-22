@@ -1609,8 +1609,11 @@ document.addEventListener('mouseup', (event) => {
     openMarker();
   });
 });
+// Backspace and Delete press the eraser while the toolbar is open.
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeMarker();
+  if (!['Backspace', 'Delete'].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (picked && !event.target.closest?.('input, textarea, select, dialog')) $('v-marker-clear').click();
 });
 window.addEventListener('resize', closeMarker);
 
