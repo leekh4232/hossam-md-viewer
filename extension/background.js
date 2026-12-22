@@ -1,5 +1,5 @@
 // Opens .ipynb / .md files in the viewer page and prints the viewer to PDF.
-import { clearHandles } from './file-handles.js';
+import { clearOpenFiles } from './open-files.js';
 import { DEFAULTS, WEB_ACCESS } from './settings.js';
 
 const VIEWER = chrome.runtime.getURL('viewer.html');
@@ -46,8 +46,8 @@ chrome.permissions.onRemoved.addListener(syncWebScript);
 chrome.runtime.onInstalled.addListener(syncWebScript);
 chrome.runtime.onStartup.addListener(syncWebScript);
 
-// File handles serve reloads within one browser session only.
-chrome.runtime.onStartup.addListener(() => clearHandles());
+// Saved files serve reloads within one browser session only.
+chrome.runtime.onStartup.addListener(() => clearOpenFiles());
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type === 'open-web' && sender.tab?.id !== undefined) {

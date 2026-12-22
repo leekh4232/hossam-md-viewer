@@ -3,7 +3,7 @@
 // and PDF export (plain or with a password).
 import { renderMarkdown, renderNotebook } from './vendor/render.js';
 import { sanitizeHtml } from './vendor/sanitize.js';
-import { getHandle, putHandle } from './file-handles.js';
+import { getOpenFile, putOpenFile } from './open-files.js';
 import { DEFAULTS, PAPER_SIZES, loadSettings, saveSettings, splitTags } from './settings.js';
 import { THEMES, CODE_VARS, DOC_STYLES, themeById, styleById } from './themes.js';
 
@@ -22,7 +22,10 @@ const FONT_STEPS = [0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2];
 const RUNNING = "color:#8a919c;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;";
 
 let settings = { ...DEFAULTS };
-let source = null; // { name, kind: 'ipynb' | 'md', url?: file URL, handle?, key?: its id in file-handles.js, text }
+// { name, kind: 'ipynb' | 'md', text } with url (file:// or web), or for a dropped
+// or picked file key (its id in open-files.js), handle and detached (shown from
+// the saved text, the file itself not readable yet).
+let source = null;
 let headings = [];
 let links = [];
 let current = -1;
@@ -353,14 +356,13 @@ async function openUrl(url) {
 }
 
 // A file from a drop or the picker. With a file handle it can be read again
-// later: after a reload, and on changes when watchDropped is on.
+// when it changes (watchDropped).
 async function openLocalFile(file, handle = null) {
-  const key = handle && crypto.randomUUID();
-  if (key) await putHandle(key, handle).catch(() => {});
+  const key = crypto.randomUUID();
+  await showLocalFile(file, handle, key);
   // The history entry survives a reload. The address loses its ?file=, or a
   // reload would bring back the document that was open before this one.
   history.replaceState({ key }, '', 'viewer.html');
-  await showLocalFile(file, handle, key);
 }
 
 async function showLocalFile(file, handle, key) {
@@ -370,26 +372,24 @@ async function showLocalFile(file, handle, key) {
   startPolling();
 }
 
-// After a reload: the file this tab had open. Chrome may have taken the read
-// permission back, and asks for it again only after a click.
+// After a reload: the file this tab had open. Chrome takes the read permission
+// back on a reload, so the saved text is shown until the user reconnects.
 async function reopenLocalFile(key) {
-  const handle = await getHandle(key).catch(() => null);
-  if (!handle) return showEmpty();
-  const open = async () => {
-    try {
-      await showLocalFile(await handle.getFile(), handle, key);
-    } catch {
-      showEmpty(`${handle.name} 파일을 읽지 못했습니다. 옮기거나 지운 파일이면 다시 골라 주세요`);
-    }
-  };
-  if ((await handle.queryPermission({ mode: 'read' })) === 'granted') return open();
-  showEmpty(`새로 고치면서 ${handle.name} 파일의 읽기 권한이 풀렸습니다`);
-  const button = $('v-reopen');
-  button.hidden = false;
-  button.addEventListener('click', async () => {
-    if ((await handle.requestPermission({ mode: 'read' })) === 'granted') await open();
-  });
+  const saved = await getOpenFile(key).catch(() => null);
+  if (!saved) return showEmpty();
+  const { handle, name, text } = saved;
+  show({ name, kind: kindOf(name), text, handle, key, detached: Boolean(handle) }, true);
 }
+
+// Chrome asks for the permission again only after a click.
+$('v-reconnect').addEventListener('click', async () => {
+  const { handle, key } = source;
+  try {
+    if ((await handle.requestPermission({ mode: 'read' })) === 'granted') await showLocalFile(await handle.getFile(), handle, key);
+  } catch {
+    toast(`${handle.name} 파일을 읽지 못했습니다. 옮기거나 지운 파일이면 다시 열어 주세요`, true);
+  }
+});
 
 function showEmpty(hint = '') {
   document.body.classList.add('v-no-doc');
@@ -409,6 +409,7 @@ function show(next, restoreScroll) {
   const sameFile = Boolean(source && ((next.url && source.url === next.url) || (next.handle && source.handle === next.handle)));
   const scroll = sameFile ? viewer.scrollTop : restoreScroll ? savedScroll(next.url ?? next.key) : 0;
   source = next;
+  if (next.key) void putOpenFile(next.key, { handle: next.handle, name: next.name, text: next.text }).catch(() => {});
   document.title = next.name;
   $('v-filename').textContent = next.name;
   const kind = $('v-kind');
@@ -594,11 +595,12 @@ let checking = false;
 
 function watching() {
   if (!settings.liveReload || !source) return false;
-  return Boolean((source.url && !isRemote(source.url)) || (source.handle && settings.watchDropped));
+  return Boolean((source.url && !isRemote(source.url)) || (source.handle && !source.detached && settings.watchDropped));
 }
 
 function updateLiveBadge() {
   $('v-live').hidden = !watching();
+  $('v-reconnect').hidden = !source?.detached;
 }
 
 function startPolling() {
@@ -1182,7 +1184,7 @@ $('v-file').addEventListener('change', (event) => {
   if (file) void openLocalFile(file);
 });
 // The picker that hands out a file handle is used instead of the plain file
-// input, so the file can be read again after a reload or a change.
+// input, so the file can be read again when it changes.
 $('v-file').closest('label').addEventListener('click', async (event) => {
   if (!window.showOpenFilePicker) return;
   event.preventDefault();
@@ -1499,6 +1501,10 @@ async function writeSource(text) {
     if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') {
       toast('쓰기를 허용하지 않아 원본에 저장하지 못했습니다', true);
       return false;
+    }
+    if (source.detached) {
+      source.detached = false;
+      startPolling();
     }
     const file = await handle.getFile();
     if ((await file.text()) !== source.text) {
