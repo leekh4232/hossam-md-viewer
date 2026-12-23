@@ -18,6 +18,7 @@
   --indigo-ink: #1c2333;
   --indigo-sub: #5a6478;
   --indigo-line: #d5dae4;
+  --indigo-dots: #c3c9d6;
   --indigo-soft: #f1f3f8;
   --indigo-chip-line: #dfe3ec;
   --indigo-accent: #3b4cca;
@@ -99,7 +100,9 @@
 }
 [data-page-theme="indigo"] .np-document h3 {
   font-size: 1.095em; /* 11.5pt */
-  margin: 22px 0 6px;
+  margin: 22px 0 10px;
+  padding-bottom: 5px;
+  border-bottom: 2px dotted var(--indigo-dots);
 }
 [data-page-theme="indigo"] .np-document h4 {
   font-size: 1em;
