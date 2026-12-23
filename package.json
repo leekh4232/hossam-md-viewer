@@ -1,6 +1,6 @@
 {
   "name": "hossam-md-viewer",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "private": true,
   "description": "Chrome extension: NotePDF-themed viewer and PDF converter for .ipynb and .md files",
   "scripts": {
