@@ -323,6 +323,7 @@ button {
   transition: background-color 0.12s, color 0.12s, border-color 0.12s;
 }
 .v-icon {
+  box-sizing: border-box;
   width: 28px;
   color: var(--v-sub);
 }

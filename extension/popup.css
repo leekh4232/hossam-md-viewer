@@ -24,4 +24,5 @@ input[type="checkbox"]:checked::after { transform: translateX(12px); }
 .warn { margin-top: 10px; padding: 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--teacher) 40%, transparent); color: var(--ink); font-size: 12px; }
 .warn button { display: block; margin-top: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
 .link { display: block; width: 100%; margin-top: 8px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+a.link { box-sizing: border-box; line-height: 28px; text-align: center; text-decoration: none; }
 .link:hover { background: var(--panel); }
