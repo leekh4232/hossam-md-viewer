@@ -5,7 +5,7 @@
   "description": "Chrome extension: NotePDF-themed viewer and PDF converter for .ipynb and .md files",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "pack": "node scripts/build.mjs && cd extension && zip -qr ../hossam-md-viewer.zip . -x '.*'",
+    "pack": "node scripts/build.mjs && rm -f hossam-md-viewer.zip && cd extension && zip -qr ../hossam-md-viewer.zip . -x '.*' '*/.*'",
     "test": "node --test \"test/*.test.mjs\""
   },
   "devDependencies": {

@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Draws the step figures of the guide pages (docs/assets/img/*.svg).
+"""Draws the step figures of the guide pages (assets/img/*.svg), which live in
+the hossam-main repository under apps/hossam-md-viewer.
 
 The figures are simplified drawings, not screenshots: window frames, menus and
 buttons carry the on-screen labels, and the place to click is marked in red.
 Shared figure rules with the other Hossam product sites: accent #E53935,
 white numbers in the step circles, 6px window corners, 720px wide.
 
-Run: python3 scripts/site-figures.py
+Run: python3 scripts/site-figures.py <hossam-main>/apps/hossam-md-viewer/assets/img
 """
+import sys
 from html import escape
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / 'docs' / 'assets' / 'img'
+if len(sys.argv) != 2 or not Path(sys.argv[1]).is_dir():
+    sys.exit('Give the folder of the figures: <hossam-main>/apps/hossam-md-viewer/assets/img')
+OUT = Path(sys.argv[1])
 W = 720
 RED = '#E53935'
 FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
