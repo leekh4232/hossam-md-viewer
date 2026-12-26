@@ -2,6 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { launch, until } from './browser.mjs';
 
 let chrome, server, base;
@@ -55,4 +56,21 @@ test('a server that does not finish says so, first that it is waiting', async ()
   await page.until(`${hint}?.includes('받는 중입니다')`);
   await page.until(`${hint}?.includes('답을 끝내지 않았습니다')`);
   await page.close();
+});
+
+test('a document in an incognito window stays the text it is', async () => {
+  const id = new URL(chrome.base).host;
+  const extensions = await chrome.open('chrome://extensions/');
+  await extensions.until('typeof chrome.developerPrivate === "object"');
+  await extensions.evaluate(async (extensionId) => {
+    await chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true });
+    await chrome.developerPrivate.updateExtensionConfiguration({ extensionId, incognitoAccess: true }); // loads it again
+  }, id);
+  await extensions.until(`chrome.developerPrivate.getExtensionInfo('${id}').then((info) => info.state === 'ENABLED' && info.incognitoAccess.isActive)`);
+  await sleep(1000);
+  const url = await chrome.file('secret.md', '# 가\n');
+  await chrome.asExtension((u) => chrome.windows.create({ incognito: true, url: u }).then(() => true), url);
+  await sleep(2000);
+  const { targetInfos } = await chrome.send('Target.getTargets');
+  assert.deepEqual(targetInfos.filter((t) => t.url.includes('secret.md')).map((t) => t.url), [url]);
 });
