@@ -623,7 +623,7 @@ function followLink(event) {
   }
 }
 doc.addEventListener('click', followLink);
-doc.addEventListener('auxclick', followLink); // the middle button
+doc.addEventListener('auxclick', (event) => event.button === 1 && followLink(event)); // the middle button
 
 // A local document keeps its HTML, but not what acts on the viewer page around
 // it: tags that lead the tab elsewhere, load pages or send forms go, and its

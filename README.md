@@ -115,7 +115,7 @@ API는 새 항목을 만들 수 없으므로 첫 버전은 대시보드에서 �
 
 ## 개발
 
-렌더러 `src/render.ts` · `src/notebook.ts` 는 NotePDF에서 그대로 가져옴. 암호화 `src/encrypt.ts` 는 NotePDF와 같은 `@cantoo/pdf-lib` 를 씀. 고친 뒤 번들을 다시 만듦
+렌더러 `src/render.ts` · `src/notebook.ts` 는 NotePDF에서 가져와 고쳐 씀. 앞머리(front matter) 판별처럼 두 곳에 함께 있는 코드는 고칠 때 NotePDF에도 반영함. 암호화 `src/encrypt.ts` 는 NotePDF와 같은 `@cantoo/pdf-lib` 를 씀. 고친 뒤 번들을 다시 만듦
 
 ```sh
 npm install

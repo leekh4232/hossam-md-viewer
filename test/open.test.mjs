@@ -69,6 +69,16 @@ for (const [link, heading] of [
     assert.ok(top >= 0 && top < 60, `${top}px`);
   });
 }
+test('the right button on a link moves nothing', async () => {
+  const page = await chrome.view(await chrome.file('a.md', `[x](#둘째)\n\n${LONG}\n# 둘째\n\n${LONG}`));
+  const { x, y, width, height } = await page.evaluate(() => document.querySelector('#v-doc a').getBoundingClientRect().toJSON());
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await page.send('Input.dispatchMouseEvent', { type, x: x + width / 2, y: y + height / 2, button: 'right', clickCount: 1 });
+  }
+  await sleep(500);
+  assert.equal(await page.evaluate(scrollTop), 0);
+  await page.close();
+});
 test('#top goes to the top', async () => {
   const top = await chrome.inViewer('a.md', `${LONG}\n[x](#top)\n`, async () => {
     document.getElementById('v-viewer').scrollTop = 1e6;
