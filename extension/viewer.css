@@ -418,6 +418,8 @@ button {
   right: 0;
   top: calc(100% + 6px);
   min-width: 232px;
+  max-height: calc(100vh - var(--v-top) - 8px);
+  overflow-y: auto;
   padding: 4px;
   background: var(--v-surface);
   border: 1px solid var(--v-floating-border);
@@ -1173,10 +1175,11 @@ body:not(.v-right-open) #v-right {
     right: 0;
   }
   #v-left {
-    z-index: 32;
+    z-index: 29; /* over the document, under the toolbar's menus */
     box-shadow: var(--v-shadow);
   }
-  #v-right {
+  #v-right,
+  #v-toggle-right {
     display: none;
   }
   .v-seg span,
@@ -1205,14 +1208,21 @@ body:not(.v-right-open) #v-right {
     left: 0;
     right: auto;
   }
-  #v-toggle-right {
-    display: none;
-  }
 }
 @media screen and (max-width: 600px) {
   .v-caret,
   #v-pdf span {
     display: none;
+  }
+}
+/* ... and a third row on a very narrow one. */
+@media screen and (max-width: 480px) {
+  :root {
+    --v-top: 114px;
+  }
+  .v-bar-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 }
 @media (max-width: 640px) {

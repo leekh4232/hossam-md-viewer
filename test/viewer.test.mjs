@@ -121,3 +121,61 @@ test('many tables are measured together', async () => {
   await store(null);
   assert.ok(layouts < 50, `${layouts} layouts`);
 });
+
+// ---------- narrow windows ----------
+
+const DOC = `# 제목\n\n${'글 '.repeat(400)}\n\n## 둘째\n`;
+
+for (const width of [320, 400, 481, 700, 961, 1000, 1100, 1101]) {
+  test(`every toolbar button works in a window ${width}px wide`, async () => {
+    const bad = await inViewer(
+      'a.md',
+      DOC,
+      () =>
+        [...document.querySelectorAll('#v-toolbar :is(button, a)')]
+          .filter((b) => b.offsetWidth)
+          .filter((b) => {
+            const { left, top, width, height } = b.getBoundingClientRect();
+            return !b.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+          })
+          .map((b) => b.id || b.title),
+      { width, height: 700 }
+    );
+    assert.deepEqual(bad, []);
+  });
+  test(`the right sidebar's button shows only with the sidebar at ${width}px`, async () => {
+    const [button, bar] = await inViewer('a.md', DOC, () => ['v-toggle-right', 'v-right'].map((id) => getComputedStyle(document.getElementById(id)).display !== 'none'), {
+      width,
+      height: 700,
+    });
+    assert.equal(button, bar);
+  });
+}
+
+for (const [width, height] of [
+  [400, 700],
+  [700, 700],
+  [1366, 330],
+]) {
+  test(`every menu item can be reached in a ${width}x${height} window`, async () => {
+    const bad = await inViewer(
+      'a.md',
+      DOC,
+      () => {
+        const out = [];
+        for (const id of ['v-theme', 'v-style']) {
+          document.getElementById(id).click();
+          for (const item of document.querySelectorAll(`#${id}-menu button`)) {
+            item.scrollIntoView({ block: 'nearest' });
+            const { left, top, right, height } = item.getBoundingClientRect();
+            const y = top + height / 2;
+            if (![left + 12, right - 12].every((x) => item.contains(document.elementFromPoint(x, y)))) out.push(item.textContent);
+          }
+        }
+        return out;
+      },
+      { width, height }
+    );
+    assert.deepEqual(bad, []);
+  });
+}
