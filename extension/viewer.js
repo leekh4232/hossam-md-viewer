@@ -1468,13 +1468,13 @@ function cellSourceSpan(json, index) {
 }
 
 // The cell source as JSON in the shape it had: one string, or a list of
-// lines with the same indentation.
+// lines with the same line breaks (LF or CRLF) and indentation.
 function sourceLiteral(was, text) {
   if (!was.startsWith('[')) return JSON.stringify(text);
   const lines = text.split(/(?<=\n)/).map((line) => JSON.stringify(line));
-  const indent = /\n[ \t]*(?=")/.exec(was)?.[0];
+  const indent = /\r?\n[ \t]*(?=")/.exec(was)?.[0];
   if (indent === undefined) return `[${lines.join(', ')}]`;
-  return `[${lines.map((line) => indent + line).join(',')}${/\n[ \t]*(?=\]$)/.exec(was)?.[0] ?? ''}]`;
+  return `[${lines.map((line) => indent + line).join(',')}${/\r?\n[ \t]*(?=\]$)/.exec(was)?.[0] ?? ''}]`;
 }
 
 // A file opened by its file:// URL has no handle to write through, so the
