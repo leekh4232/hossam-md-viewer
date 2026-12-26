@@ -1,6 +1,6 @@
 // Options page, built from SCHEMA. Every change is saved at once; open
 // viewers pick it up through chrome.storage.onChanged.
-import { DEFAULTS, SCHEMA, bindWebAccess, loadSettings, saveSettings } from './settings.js';
+import { DEFAULTS, SCHEMA, WEB_ACCESS, bindWebAccess, loadSettings, saveSettings } from './settings.js';
 import { THEMES, DOC_STYLES } from './themes.js';
 
 const form = document.getElementById('form');
@@ -82,7 +82,7 @@ function read(field, el) {
       return el.checked;
     case 'number': {
       const n = Number(el.value);
-      if (!Number.isFinite(n)) return DEFAULTS[field.key];
+      if (!el.value.trim() || !Number.isFinite(n)) return DEFAULTS[field.key];
       return Math.min(field.max, Math.max(field.min, n));
     }
     case 'checks':
@@ -93,6 +93,23 @@ function read(field, el) {
       return el.value;
   }
 }
+
+// Shows a value that changed elsewhere, such as in a viewer's toolbar.
+function write(field, el, value) {
+  if (field.type === 'toggle') el.checked = value;
+  else if (field.type === 'checks') el.querySelectorAll('input').forEach((i) => (i.checked = value.includes(i.value)));
+  else el.value = value;
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  for (const field of SCHEMA.flatMap((section) => section.fields)) {
+    if (!(field.key in changes)) continue;
+    const { newValue = DEFAULTS[field.key] } = changes[field.key];
+    if (JSON.stringify(newValue) === JSON.stringify(settings[field.key])) continue; // made on this page
+    settings[field.key] = newValue;
+    write(field, document.getElementById(`f-${field.key}`), newValue);
+  }
+});
 
 let savedTimer = 0;
 function bind(field) {
@@ -122,8 +139,9 @@ function flashSaved() {
 }
 
 document.getElementById('reset').addEventListener('click', async () => {
-  if (!confirm('모든 설정을 기본값으로 되돌릴까요? 기억한 비밀번호도 지워집니다')) return;
+  if (!confirm('모든 설정을 기본값으로 되돌릴까요? 기억한 비밀번호도 지워지고, 웹 주소의 파일 자동 열기도 꺼집니다')) return;
   await chrome.storage.local.clear();
+  await chrome.permissions.remove(WEB_ACCESS);
   settings = await loadSettings();
   render();
   flashSaved();
