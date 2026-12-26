@@ -50,3 +50,10 @@ for (const [label, source] of [
 test('a dropped block keeps the line numbers', () => {
   assert.match(renderMarkdown('---\na: 1\n---\n글\n', { sourceLines: true }), /<p data-line="3"/);
 });
+
+test('a very large embedded image is drawn', () => {
+  const html = renderMarkdown(`제목\n===\n\n![](data:image/png;base64,${'A'.repeat(15e6)})\n\n둘째\n---\n`, { sourceMap: true });
+  assert.ok(html.includes('<img src="data:image/png'));
+  assert.match(html.slice(0, 200), /<h1>.*제목/);
+  assert.match(html.slice(-200), /<h2>.*둘째/);
+});

@@ -29,6 +29,18 @@ marked.use({
   },
 });
 
+// marked looks for an underlined heading ("Title\n===") with a regex that runs
+// out of stack on a line of 10 MB, such as an embedded image. Only text that
+// has an underline before the next blank line needs it.
+marked.use({
+  tokenizer: {
+    lheading(src: string) {
+      const end = src.indexOf('\n\n');
+      return /\n {0,3}(?:=+|-+) *(?:\n|$)/.test(end < 0 ? src : src.slice(0, end + 1)) ? false : undefined;
+    },
+  },
+});
+
 // CommonMark refuses a closing ** that follows whitespace, so "**해설: **" stays
 // literal. Authors mean bold there, so accept it when the closing ** ends a word
 // (followed by whitespace, punctuation or the end). Anything else, such as
