@@ -100,8 +100,9 @@
 
 - 버전 올림: 메시지에 `major` · `minor` 가 있으면 그 자리, 없으면 patch. `package.json` 과 `extension/manifest.json` 을 함께 올림
 - 묶기: `npm run pack` 으로 zip을 만듦
+- 기록: `chore: release vX.Y.Z [skip ci]` 커밋과 태그를 함께 push함. 그사이 `main` 이 바뀌어 거절되면 스토어에 제출하지 않고 멈추므로 `build` 커밋을 다시 push함
 - 스토어 제출: Chrome Web Store API v2로 올리고 심사를 요청함. 심사를 통과하면 대시보드에 정한 공개 범위로 나감
-- 기록: `chore: release vX.Y.Z [skip ci]` 커밋과 태그를 push하고 GitHub Release에 zip을 붙임
+- 릴리스: GitHub Release에 zip을 붙임
 
 저장소 Secrets에 아래 세 값이 있어야 스토어에 제출함. 없으면 스토어 단계만 건너뛰고 Release는 만듦
 
