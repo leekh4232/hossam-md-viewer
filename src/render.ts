@@ -322,57 +322,89 @@ function mapToken(token: Token, m: Mapped): void {
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const YAML_KEY = /^[A-Za-z_$][\w$.-]*[ \t]*:(?:[ \t]|$)/;
 const YAML_MORE = /^(?:[ \t]+\S|#)/;
+// At the top of the file a key may be in any script and hold spaces, and a
+// list may stand unindented under a key without a value.
+const HEAD_KEY = /^(?!\d+[.)][ \t])[^\s\-#>*+`|<!?&%@{}\[\],][^:]*(?::\S[^:]*)*:(?:[ \t]|$)/;
+const HEAD_MORE = /^[ \t#\]}]/;
+const HEAD_OPEN_KEY = /:[ \t]*(?:#.*)?$/;
+// Keys only a Slidev deck has, at its top or on one of its slides.
+const SLIDEV_KEY = /^(?:theme|addons|themeConfig|highlighter|lineNumbers|drawings|mdc|fonts|canvasWidth|aspectRatio|colorSchema|routerMode|class|background|transition)[ \t]*:/;
+const SLIDE_KEY = /^(?:layout|class|background|transition|clicks|clicksStart|hide|hideInToc|routeAlias|src|zoom|preload|disabled|level)[ \t]*:/;
 
 // YAML front matter is metadata, not content, so it is dropped instead of
 // rendering as a rule plus a paragraph: the block at the top of the file
-// (Slidev, Jekyll, ...) and Slidev's per-slide blocks such as
-// "---\nlayout: two-cols\n---". A per-slide block must hold only `key: value`
-// lines (plus indented or # lines) so ordinary rules around text survive;
-// blocks inside fenced code are left alone so syntax examples still print.
+// (Slidev, Jekyll, ...) and, in a Slidev deck, the per-slide blocks such as
+// "---\nlayout: two-cols\n---". Only blocks that read as YAML are dropped, so
+// ordinary text between two rules survives; blocks inside fenced code are left
+// alone so syntax examples still print.
 // keepLines leaves a blank line for each line dropped, so line numbers still
 // match the file.
 function stripFrontMatter(source: string, keepLines = false): string {
   const lines = source.replace(/^\uFEFF/, '').split(/\r?\n/);
-  const out: string[] = [];
+  const blocks = frontMatterBlocks(lines);
+  const isDeck = blocks.some(([start, end]) => lines.slice(start, end).some((line) => (start === 0 ? SLIDEV_KEY : SLIDE_KEY).test(line)));
+  for (const [start, end] of blocks.reverse()) {
+    if (start === 0 || isDeck) {
+      lines.splice(start, end - start + 1, ...(keepLines ? new Array<string>(end - start + 1).fill('') : ['']));
+    }
+  }
+  return lines.join('\n');
+}
+
+// [first line, last line] of each block between two "---" that reads as YAML.
+function frontMatterBlocks(lines: string[]): [number, number][] {
+  const blocks: [number, number][] = [];
   let fence = '';
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const fenceMatch = FENCE.exec(line);
+    const fenceMatch = FENCE.exec(lines[i]);
     if (fence) {
       if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) {
         fence = '';
       }
-      out.push(line);
-      continue;
-    }
-    if (fenceMatch) {
+    } else if (fenceMatch) {
       fence = fenceMatch[1];
-      out.push(line);
-      continue;
+    } else if (/^---[ \t]*$/.test(lines[i])) {
+      const end = i === 0 ? headBlockEnd(lines) : slideBlockEnd(lines, i);
+      if (end > 0) {
+        blocks.push([i, end]);
+        i = end;
+      }
     }
-    const end = /^---[ \t]*$/.test(line) ? frontMatterEnd(lines, i, i === 0) : -1;
-    if (end < 0) {
-      out.push(line);
-      continue;
-    }
-    out.push(...(keepLines ? new Array<string>(end - i + 1).fill('') : ['']));
-    i = end;
   }
-  return out.join('\n');
+  return blocks;
 }
 
-// Index of the closing "---" of a front matter block opened at `start`, or -1.
-// The head block may hold anything YAML allows; later blocks are checked.
-function frontMatterEnd(lines: string[], start: number, atHead: boolean): number {
+const BLOCK_END = /^(?:---|\.\.\.)[ \t]*$/;
+
+// Index of the closing "---" of the block that opens the file, or -1 when a
+// line in between is not YAML.
+function headBlockEnd(lines: string[]): number {
+  let hasKey = false;
+  let openKey = false; // the last key has no value yet: a list may follow
+  for (let j = 1; j < lines.length; j++) {
+    const line = lines[j];
+    if (BLOCK_END.test(line)) {
+      return hasKey || j === 1 ? j : -1;
+    }
+    if (HEAD_KEY.test(line)) {
+      hasKey = true;
+      openKey = HEAD_OPEN_KEY.test(line);
+    } else if (!(hasKey ? !line.trim() || HEAD_MORE.test(line) || (openKey && /^-[ \t]/.test(line)) : line[0] === '#')) {
+      return -1;
+    }
+  }
+  return -1;
+}
+
+// The same for a later block, which must hold only `key: value` lines (plus
+// indented or # lines).
+function slideBlockEnd(lines: string[], start: number): number {
   for (let j = start + 1; j < lines.length; j++) {
     const line = lines[j];
-    if (/^(?:---|\.\.\.)[ \t]*$/.test(line)) {
-      return atHead || j > start + 1 ? j : -1;
+    if (BLOCK_END.test(line)) {
+      return j > start + 1 ? j : -1;
     }
-    if (atHead) {
-      continue;
-    }
-    if (j === start + 1 ? !YAML_KEY.test(line) : !(YAML_KEY.test(line) || YAML_MORE.test(line))) {
+    if (!YAML_KEY.test(line) && (j === start + 1 || !YAML_MORE.test(line))) {
       return -1;
     }
   }
