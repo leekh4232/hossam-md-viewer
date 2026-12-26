@@ -19,7 +19,7 @@ async function pdfOf(page) {
     document.getElementById('v-toast').hidden = true;
     document.getElementById('v-pdf').click();
   });
-  await until('the PDF', () => page.evaluate(`!document.getElementById('v-toast').hidden && document.getElementById('v-busy').hidden`));
+  await until('the PDF', () => page.evaluate(`!document.getElementById('v-toast').hidden && document.getElementById('v-busy').hidden`), 180);
   const toast = await page.evaluate(`document.getElementById('v-toast').textContent`);
   const made = (await files()).find((name) => !before.includes(name));
   return { toast, bytes: made && (await readFile(`${chrome.downloads}/${made}`)) };

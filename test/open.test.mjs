@@ -94,16 +94,13 @@ test('a link to a heading of another document shows that heading', async () => {
   await writeFile(new URL('a.svg', url), SVG(900));
   const page = await chrome.view(url);
   await page.evaluate(`document.querySelector('#v-doc a').click()`);
-  await page.until(`document.title === 'b.md'`);
-  await sleep(500);
-  const top = await page.evaluate(() => document.querySelector('#v-doc h2').getBoundingClientRect().top);
-  assert.ok(top > 0 && top < 160, `${top}px`);
+  await page.until(`document.title === 'b.md' && document.querySelector('#v-doc img').naturalWidth`);
+  const top = `document.querySelector('#v-doc h2').getBoundingClientRect().top`;
+  await page.until(`${top} > 0 && ${top} < 160`);
   // A reload keeps the place the reader has moved to.
   await page.evaluate(`document.getElementById('v-viewer').scrollTop = 40`);
   await sleep(100);
-  await page.send('Page.reload');
-  await sleep(1000);
-  assert.equal(await page.evaluate(scrollTop), 40);
+  await page.reload(`${scrollTop} === 40`);
   await page.close();
 });
 
@@ -151,9 +148,7 @@ test('a reload keeps the place in a document with images', async () => {
   await page.until(`document.getElementById('v-viewer').scrollHeight > 8000`);
   await page.evaluate(`document.getElementById('v-viewer').scrollTop = 6000`);
   await sleep(200);
-  await page.send('Page.reload');
-  await sleep(1500);
-  assert.equal(await page.evaluate(scrollTop), 6000);
+  await page.reload(`${scrollTop} === 6000`);
   await page.close();
 });
 

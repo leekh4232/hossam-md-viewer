@@ -13,11 +13,11 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 export const EXTENSION = process.env.EXTENSION ? resolve(process.env.EXTENSION) : join(import.meta.dirname, '../extension');
 
-export async function until(what, check) {
-  for (let i = 0; i < 100; i++) {
+// Patient, as a computer busy with other work can be many times slower.
+export async function until(what, check, seconds = 30) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(100)) {
     const value = await check();
     if (value) return value;
-    await sleep(100);
   }
   throw new Error(`timed out: ${what}`);
 }
@@ -83,6 +83,12 @@ export async function launch({ webAccess = false } = {}) {
       },
       // Waits for an expression to be true; there may be no page while it loads.
       until: (code) => until(String(code), () => page.evaluate(code).catch(() => false)),
+      // Loads the page again and waits until the expression holds in the new one.
+      async reload(code) {
+        await page.evaluate('window.isOld = true');
+        await page.send('Page.reload');
+        await page.until(`!window.isOld && ${code}`);
+      },
       goto: (to) => page.send('Page.navigate', { url: to }),
       close: () => send('Target.closeTarget', { targetId }),
     };
