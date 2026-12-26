@@ -229,12 +229,24 @@ body,
   padding-right: 0;
 }
 /* showLineNumbers 'auto' means none here; 'on' brings the gutter back. */
-html:not([data-line-numbers="on"]) .np-document .jp-LineNumbers {
+html:not([data-line-numbers="on"]) .np-document :is(.jp-LineNumbers, .jp-LineNumber) {
   display: none;
 }
 .np-document .jp-InputArea-editor pre.jp-LineNumbers {
   padding-left: 0;
   white-space: pre;
+}
+.np-document .jp-LineNumbers span {
+  visibility: hidden;
+}
+.np-document .jp-LineNumber::before {
+  content: attr(data-line);
+  position: absolute;
+  /* back over the gutter's margin, border and padding */
+  transform: translateX(calc(-100% - 33px));
+  color: var(--line-number-color);
+  font-style: normal;
+  font-weight: normal;
 }
 
 /* ---- Cell outputs ---- */

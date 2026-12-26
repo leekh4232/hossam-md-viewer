@@ -72,8 +72,8 @@ export type MimeBundle = {
   'text/plain'?: MultilineString;
   'text/html'?: MultilineString;
   'text/markdown'?: MultilineString;
-  'image/png'?: string;
-  'image/jpeg'?: string;
+  'image/png'?: MultilineString;
+  'image/jpeg'?: MultilineString;
   'image/svg+xml'?: MultilineString;
   'application/json'?: unknown;
 } & Record<string, unknown>;

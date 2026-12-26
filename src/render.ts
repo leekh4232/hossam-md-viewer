@@ -444,15 +444,16 @@ function renderRawCell(cell: RawCell, cls: string): string {
 function renderCodeCell(cell: CodeCell, language: string, options: RenderOptions, cls: string): string {
   const source = joinSource(cell.source).replace(/\n$/, '');
   const highlighted = highlightCode(source, language);
-  const lineCount = source.split('\n').length;
-  const lineNumbers = Array.from({ length: lineCount }, (_, i) => i + 1).join('\n');
+  // Each line starts with its number, so a wrapped line keeps the ones after it
+  // in place. The gutter holds the last number, out of sight, for its width.
+  const lines = highlighted.split('\n').map((line, i) => `<span class="jp-LineNumber" data-line="${i + 1}"></span>${line}`);
 
   const inputBlock = options.hideCodeCells
     ? ''
     : `<div class="jp-Cell-inputWrapper">
     <div class="jp-InputArea-editor">
-      <pre class="jp-LineNumbers">${lineNumbers}</pre>
-      <pre class="hljs"><code>${highlighted}</code></pre>
+      <pre class="jp-LineNumbers"><span>${lines.length}</span></pre>
+      <pre class="hljs"><code>${lines.join('\n')}</code></pre>
     </div>
   </div>`;
   const outputs = options.hideOutputs ? '' : renderOutputs(cell.outputs ?? []);
@@ -530,11 +531,11 @@ function renderRich(output: CellOutput): string {
 function renderMime(data: MimeBundle): string {
   // Priority order — pick the richest representation Jupyter would show.
   if (data['image/png']) {
-    const src = `data:image/png;base64,${(data['image/png'] as string).trim()}`;
+    const src = `data:image/png;base64,${joinSource(data['image/png']).trim()}`;
     return `<div class="jp-OutputArea jp-OutputArea-image"><img class="jp-OutputImage" src="${src}" /></div>`;
   }
   if (data['image/jpeg']) {
-    const src = `data:image/jpeg;base64,${(data['image/jpeg'] as string).trim()}`;
+    const src = `data:image/jpeg;base64,${joinSource(data['image/jpeg']).trim()}`;
     return `<div class="jp-OutputArea jp-OutputArea-image"><img class="jp-OutputImage" src="${src}" /></div>`;
   }
   if (data['image/svg+xml']) {

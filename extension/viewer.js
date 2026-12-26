@@ -422,7 +422,7 @@ function show(next, restoreScroll) {
   try {
     let html;
     if (next.kind === 'ipynb') {
-      const nb = JSON.parse(next.text);
+      const nb = parseNotebook(next.text);
       notebook = nb;
       html = renderNotebook(nb, {
         sourceMap: true,
@@ -455,6 +455,19 @@ function show(next, restoreScroll) {
   onScroll();
   refreshMinimap();
   void resolveImages().then(refreshMinimap);
+}
+
+function parseNotebook(text) {
+  if (!text.trim()) throw new Error('빈 파일입니다');
+  let nb;
+  try {
+    nb = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`노트북 형식(JSON)이 아니거나 파일이 잘렸습니다\n${error.message}`);
+  }
+  if (nb?.worksheets) throw new Error('옛 형식(nbformat 3)의 노트북입니다. Jupyter에서 열어 다시 저장한 뒤 열어 주세요');
+  if (!Array.isArray(nb?.cells)) throw new Error('셀이 없어 노트북 파일로 볼 수 없습니다');
+  return nb;
 }
 
 function notebookMeta(nb) {

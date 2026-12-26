@@ -100,6 +100,17 @@ export async function launch({ webAccess = false } = {}) {
     return page;
   }
 
+  // Runs in the extension's popup page, which has every chrome.* API.
+  async function asExtension(run, ...args) {
+    const page = await open(`${base}popup.html`);
+    try {
+      await page.until(`location.href.startsWith('chrome-extension') && document.readyState === 'complete'`);
+      return await page.evaluate(run, ...args);
+    } finally {
+      await page.close();
+    }
+  }
+
   let files = 0;
   return {
     dir,
@@ -108,6 +119,9 @@ export async function launch({ webAccess = false } = {}) {
     send,
     open,
     view,
+    asExtension,
+    // null puts every setting back.
+    setSettings: (values) => asExtension((v) => (v ? chrome.storage.local.set(v) : chrome.storage.local.clear()), values),
     // Writes a file of its own folder; returns its file:// address.
     async file(name, content) {
       const folder = await mkdtemp(join(dir, `f${++files}-`));
