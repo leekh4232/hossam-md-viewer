@@ -141,6 +141,16 @@ test('Back leaves the viewer for a text Chrome showed first', async () => {
 
 // ---------- reloading and watching ----------
 
+test('a document opened before the extension first ran opens in the viewer', async () => {
+  const fresh = await launch();
+  try {
+    const page = await fresh.open(await fresh.file('a.md', '# 가\n'));
+    await page.until(`document.title === 'a.md' && ${text}.includes('가')`);
+  } finally {
+    await fresh.close();
+  }
+});
+
 test('a reload keeps the place in a document with images', async () => {
   const url = await chrome.file('a.md', Array.from({ length: 12 }, (_, i) => `![](${i}.svg)\n\n글\n\n`).join(''));
   for (let i = 0; i < 12; i++) await writeFile(new URL(`${i}.svg`, url), SVG(700));

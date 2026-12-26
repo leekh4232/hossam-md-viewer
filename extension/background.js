@@ -21,6 +21,14 @@ chrome.webNavigation.onCommitted.addListener(async ({ tabId, frameId, url, trans
   if (frameId === 0 && held.delete(tabId) && !transitionQualifiers.includes('forward_back')) await openViewer(tabId, url);
 }, FILES);
 
+// Chrome tells of no page opened before this script first ran, right after the
+// extension is installed or updated: often the very file that started Chrome.
+chrome.runtime.onInstalled.addListener(async () => {
+  for (const { id, url, pendingUrl = url } of await chrome.tabs.query({})) {
+    if (pendingUrl?.startsWith('file:') && isSource(pendingUrl)) await openViewer(id, pendingUrl);
+  }
+});
+
 function isSource(url) {
   return SOURCE.test(decodePath(new URL(url).pathname));
 }
