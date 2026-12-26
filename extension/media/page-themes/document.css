@@ -287,14 +287,19 @@ html:not([data-line-numbers="on"]) .np-document :is(.jp-LineNumbers, .jp-LineNum
    html2canvas doubles collapsed ones. */
 .np-document table {
   display: table;
-  width: 100%;
   margin: 1.1em 0;
   border: 0;
   border-top: 2px solid var(--np-muted);
   font-size: 0.88em;
   line-height: 1.5;
 }
+/* A width or valign attribute in an HTML table wins over these. */
+.np-document table:where(:not([width])) {
+  width: 100%;
+}
 .np-document table :is(th, td) {
+  /* Unlike "anywhere", keeps a column at least as wide as its longest word. */
+  overflow-wrap: break-word;
   padding: 0.5em 0.8em;
   border: 0;
   border-bottom: 1px solid var(--np-line);

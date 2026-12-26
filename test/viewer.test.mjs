@@ -57,3 +57,67 @@ for (const [label, content, message] of [
     assert.match(await inViewer('a.ipynb', content, () => document.getElementById('v-doc').textContent), message);
   });
 }
+
+// ---------- tables ----------
+
+// How many lines the text of the first cell that holds it takes.
+const linesOf = (word) => {
+  const walker = document.createTreeWalker(document.getElementById('v-doc'), NodeFilter.SHOW_TEXT);
+  while (walker.nextNode() && walker.currentNode.data.trim() !== word);
+  const range = document.createRange();
+  range.selectNodeContents(walker.currentNode);
+  return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+};
+
+test('a PDF gives the last column of a table its room', async () => {
+  const row = (text) => `|${Array.from({ length: 7 }, (_, i) => ` ${text}${i} `).join('|')}|\n`;
+  const table = row('제목') + '|' + '---|'.repeat(7) + '\n' + row('긴 내용 글자 번호') + row('긴 내용 글자 번호');
+  const width = await inViewer('a.md', table, () => {
+    window.dispatchEvent(new Event('beforeprint'));
+    // A4 less the margins, as the print layout has it.
+    document.getElementById('v-paper').style.cssText = 'width: 698px; padding: 0';
+    const { width } = document.querySelector('#v-doc td:last-child').getBoundingClientRect();
+    window.dispatchEvent(new Event('afterprint'));
+    return width;
+  }, { width: 1500, height: 900 });
+  assert.ok(width > 60, `${width}px`);
+});
+
+test('a short word is not broken beside a long first column', async () => {
+  const table = `| ${'긴 첫 칸의 글 '.repeat(8)} | DataFrame |\n|---|---|\n| ${'긴 첫 칸의 글 '.repeat(8)} | 번호 |\n`;
+  const lines = await inViewer('a.md', table, `(${linesOf})('DataFrame')`, { width: 700, height: 600, settings: { leftOpen: false } });
+  assert.equal(lines, 1);
+});
+
+test('a table never runs out of the page', async () => {
+  const table = `| ${'a'.repeat(120)} | \`${'b'.repeat(120)}\` |\n|---|---|\n| \`${'c'.repeat(120)}\` | d |\n`;
+  const over = await inViewer('a.md', table, () => {
+    const t = document.querySelector('#v-doc table');
+    return t.offsetWidth - t.parentElement.clientWidth;
+  });
+  assert.ok(over <= 0, `${over}px`);
+});
+
+test('width and valign of an HTML table count', async () => {
+  const html = '<table width="50%"><tr><td valign="bottom">가</td><td>나</td></tr></table>\n\n<table style="width: 30%"><tr><td>다</td></tr></table>\n\n| 가 |\n|---|\n| 나 |\n';
+  const [half, inline, plain, bottom, top] = await inViewer('a.md', html, () => {
+    const tables = [...document.querySelectorAll('#v-doc table')];
+    const cells = [...document.querySelectorAll('#v-doc td')];
+    return [...tables.map((t) => t.offsetWidth / t.parentElement.clientWidth), ...cells.slice(0, 2).map((c) => getComputedStyle(c).verticalAlign)];
+  });
+  assert.ok(Math.abs(half - 0.5) < 0.02 && Math.abs(inline - 0.3) < 0.02 && plain === 1, `${half} ${inline} ${plain}`);
+  assert.deepEqual([bottom, top], ['bottom', 'top']);
+});
+
+test('many tables are measured together', async () => {
+  const page = await chrome.view(await chrome.file('a.md', '| 가 | 나 |\n|---|---|\n| 다 | 라 |\n\n'.repeat(300)));
+  await page.send('Performance.enable');
+  const count = async () => (await page.send('Performance.getMetrics')).metrics.find((m) => m.name === 'LayoutCount').value;
+  const before = await count();
+  await page.evaluate(() => document.getElementById('v-font-up').click());
+  await page.until(`document.getElementById('v-font-reset').textContent === '110%'`);
+  const layouts = (await count()) - before;
+  await page.close();
+  await store(null);
+  assert.ok(layouts < 50, `${layouts} layouts`);
+});

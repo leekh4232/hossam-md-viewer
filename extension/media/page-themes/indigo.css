@@ -217,7 +217,6 @@
 
 /* ---- Tables: flat grid, soft header, 9.2pt ---- */
 [data-page-theme="indigo"] .np-document table {
-  width: 100%;
   font-size: 0.876em; /* 9.2pt */
   line-height: 1.65;
   margin: 7px 0 14px;
@@ -238,6 +237,8 @@
   border-right: 1px solid var(--indigo-line);
   border-bottom: 1px solid var(--indigo-line);
   padding: 0.4em 0.6em;
+}
+[data-page-theme="indigo"] .np-document :is(th, td):where(:not([valign], [valign] > *)) {
   vertical-align: top;
 }
 /* A cell aligned in the Markdown (":-:", "--:") has an align attribute, which

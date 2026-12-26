@@ -1232,7 +1232,7 @@ body:not(.v-right-open) #v-right {
   body {
     height: auto;
     overflow: visible;
-    background: #fff;
+    background: var(--np-paper);
   }
   #v-toolbar,
   #v-progress,
@@ -1318,4 +1318,27 @@ body.v-resizing #v-right {
 .np-document table.v-fit :is(th, td):not(:last-child) {
   width: 1%;
   white-space: nowrap;
+}
+.np-document table.v-measure {
+  width: max-content !important;
+  max-width: none !important;
+}
+/* ---- Tables too wide for the page (fitTables) ---- */
+html[data-table-nowrap="first"] .np-document table.v-wrap :is(th, td):first-child {
+  width: auto;
+  white-space: normal;
+}
+.np-document table.v-wrap :is(th, td):first-child code {
+  white-space: inherit;
+}
+.np-document table.v-break :is(th, td) {
+  overflow-wrap: anywhere;
+}
+/* While a PDF is made the document is as wide as the page's text. */
+@media screen {
+  .v-on-paper #v-paper {
+    width: var(--v-page-w);
+    margin: 0;
+    padding: 0;
+  }
 }

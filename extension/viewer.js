@@ -80,19 +80,26 @@ function applyFont(scale, shrink = 0) {
 }
 
 // A table that fits on one line per cell gets snug leading columns and a last
-// column that takes the spare width (.v-fit in viewer.css); a wider table
-// keeps the browser's automatic widths and wraps.
+// column that takes the spare width (.v-fit in viewer.css). A wider table
+// keeps the browser's automatic widths and wraps between words; one that is
+// still too wide wraps its first column too (.v-wrap), and breaks words only
+// as a last resort (.v-break). All tables are measured together: a layout per
+// table is slow in a document with hundreds of them.
 function fitTables() {
-  doc.querySelectorAll('table').forEach((table) => {
-    table.classList.remove('v-fit');
-    const room = table.parentElement.clientWidth;
-    table.style.width = 'max-content';
-    table.style.maxWidth = 'none';
-    const natural = table.offsetWidth;
-    table.style.width = '';
-    table.style.maxWidth = '';
-    if (natural > 0 && natural <= room) table.classList.add('v-fit');
+  const tables = [...doc.querySelectorAll('table')];
+  tables.forEach((table) => table.classList.remove('v-fit', 'v-wrap', 'v-break'));
+  const rooms = new Map(tables.map((table) => [table, table.parentElement.clientWidth]));
+  tables.forEach((table) => table.classList.add('v-measure'));
+  const fits = tables.map((table) => table.offsetWidth > 0 && table.offsetWidth <= rooms.get(table));
+  tables.forEach((table, i) => {
+    table.classList.remove('v-measure');
+    if (fits[i] && !table.hasAttribute('width')) table.classList.add('v-fit');
   });
+  let wide = tables;
+  for (const cls of ['v-wrap', 'v-break']) {
+    wide = wide.filter((table) => table.offsetWidth > rooms.get(table));
+    wide.forEach((table) => table.classList.add(cls));
+  }
 }
 
 function applyPanels() {
@@ -1104,16 +1111,23 @@ $('v-pw-show').addEventListener('click', () => {
 });
 
 // The PDF is paper: NotePDF's light look (unless pdfLook is 'screen') one
-// level under the base font size, whatever the screen shows. Returns a function that puts
-// the screen settings back.
+// level under the base font size, whatever the screen shows, laid out as wide
+// as the page's text so the tables fit it. Returns a function that puts the
+// screen settings and the reading position back.
 function paperMode() {
   const theme = settings.theme;
   const scale = settings.fontScale;
+  const top = viewer.scrollTop;
+  const page = pageSetup();
   if (settings.pdfLook !== 'screen') applyTheme('light');
+  root.style.setProperty('--v-page-w', `${(page.width - 2 * page.margin) * 96}px`);
+  document.body.classList.add('v-on-paper');
   applyFont(1, PDF_SHRINK);
   return () => {
+    document.body.classList.remove('v-on-paper');
     applyTheme(theme);
     applyFont(scale);
+    viewer.scrollTop = top;
   };
 }
 let restorePrint = null;
