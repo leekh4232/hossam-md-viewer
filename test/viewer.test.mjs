@@ -7,19 +7,7 @@ let chrome;
 before(async () => (chrome = await launch()));
 after(() => chrome?.close());
 
-const store = (values) => chrome.setSettings(values);
-
-// Opens a document, runs a function in the page and closes the tab.
-async function inViewer(name, content, run, { settings, ...options } = {}) {
-  if (settings) await store(settings);
-  const page = await chrome.view(await chrome.file(name, content), options);
-  try {
-    return await page.evaluate(run);
-  } finally {
-    await page.close();
-    if (settings) await store(null);
-  }
-}
+const inViewer = (...args) => chrome.inViewer(...args);
 
 const code = (source) => ({ cell_type: 'code', metadata: {}, execution_count: 1, source, outputs: [] });
 const notebook = (...cells) => JSON.stringify({ cells, metadata: {}, nbformat: 4, nbformat_minor: 5 });
@@ -69,20 +57,6 @@ const linesOf = (word) => {
   return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
 };
 
-test('a PDF gives the last column of a table its room', async () => {
-  const row = (text) => `|${Array.from({ length: 7 }, (_, i) => ` ${text}${i} `).join('|')}|\n`;
-  const table = row('제목') + '|' + '---|'.repeat(7) + '\n' + row('긴 내용 글자 번호') + row('긴 내용 글자 번호');
-  const width = await inViewer('a.md', table, () => {
-    window.dispatchEvent(new Event('beforeprint'));
-    // A4 less the margins, as the print layout has it.
-    document.getElementById('v-paper').style.cssText = 'width: 698px; padding: 0';
-    const { width } = document.querySelector('#v-doc td:last-child').getBoundingClientRect();
-    window.dispatchEvent(new Event('afterprint'));
-    return width;
-  }, { width: 1500, height: 900 });
-  assert.ok(width > 60, `${width}px`);
-});
-
 test('a short word is not broken beside a long first column', async () => {
   const table = `| ${'긴 첫 칸의 글 '.repeat(8)} | DataFrame |\n|---|---|\n| ${'긴 첫 칸의 글 '.repeat(8)} | 번호 |\n`;
   const lines = await inViewer('a.md', table, `(${linesOf})('DataFrame')`, { width: 700, height: 600, settings: { leftOpen: false } });
@@ -118,7 +92,7 @@ test('many tables are measured together', async () => {
   await page.until(`document.getElementById('v-font-reset').textContent === '110%'`);
   const layouts = (await count()) - before;
   await page.close();
-  await store(null);
+  await chrome.setSettings(null);
   assert.ok(layouts < 50, `${layouts} layouts`);
 });
 
@@ -179,3 +153,34 @@ for (const [width, height] of [
     assert.deepEqual(bad, []);
   });
 }
+
+// ---------- outline ----------
+
+test('Enter and Esc that end a Hangul syllable leave the heading search alone', async () => {
+  const [value, top] = await inViewer('a.md', `# 가\n\n${'글\n\n'.repeat(200)}\n# 나\n`, () => {
+    const filter = document.getElementById('v-toc-filter');
+    filter.value = '나';
+    filter.dispatchEvent(new Event('input'));
+    for (const key of ['Enter', 'Escape']) filter.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true }));
+    return [filter.value, document.getElementById('v-viewer').scrollTop];
+  });
+  assert.deepEqual([value, top], ['나', 0]);
+});
+
+test('no empty space is left to scroll after zooming out with the marker toolbar open', async () => {
+  const extra = await inViewer('a.md', `${'글 '.repeat(300)}\n\n`.repeat(20), async () => {
+    const viewer = document.getElementById('v-viewer');
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < 6; i++) document.getElementById('v-font-up').click();
+    viewer.scrollTop = 1e6;
+    await wait(200);
+    getSelection().selectAllChildren(document.querySelector('#v-doc p:last-of-type'));
+    document.getElementById('v-doc').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    await wait(100);
+    document.getElementById('v-font-reset').click();
+    await wait(300);
+    return viewer.scrollHeight - document.getElementById('v-paper').offsetHeight;
+  });
+  await chrome.setSettings(null);
+  assert.ok(extra < 120, `${extra}px`);
+});

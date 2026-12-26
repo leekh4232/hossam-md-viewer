@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-export const EXTENSION = resolve(process.env.EXTENSION ?? 'extension');
+export const EXTENSION = process.env.EXTENSION ? resolve(process.env.EXTENSION) : join(import.meta.dirname, '../extension');
 
 export async function until(what, check) {
   for (let i = 0; i < 100; i++) {
@@ -42,6 +42,7 @@ export async function launch({ webAccess = false } = {}) {
     ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}/profile`, '--enable-unsafe-extension-debugging', '--no-first-run', '--use-mock-keychain', 'about:blank'],
     { stdio: 'ignore' }
   );
+  process.once('exit', () => browser.kill()); // a failed test file leaves none behind
   const [port, path] = await until('browser start', async () => {
     const lines = (await readFile(`${dir}/profile/DevToolsActivePort`, 'utf8').catch(() => '')).split('\n');
     return lines[1] && lines;
@@ -111,7 +112,29 @@ export async function launch({ webAccess = false } = {}) {
     }
   }
 
+  // null puts every setting back.
+  const setSettings = (values) => asExtension((v) => (v ? chrome.storage.local.set(v) : chrome.storage.local.clear()), values);
+
+  // Writes a file of its own folder; returns its file:// address.
   let files = 0;
+  async function file(name, content) {
+    const folder = await mkdtemp(join(dir, `f${++files}-`));
+    await writeFile(join(folder, name), content);
+    return pathToFileURL(join(folder, name)).href;
+  }
+
+  // Opens a document, runs a function in the page and closes the tab.
+  async function inViewer(name, content, run, { settings, ...options } = {}) {
+    if (settings) await setSettings(settings);
+    const page = await view(await file(name, content), options);
+    try {
+      return await page.evaluate(run);
+    } finally {
+      await page.close();
+      if (settings) await setSettings(null);
+    }
+  }
+
   return {
     dir,
     base,
@@ -120,14 +143,9 @@ export async function launch({ webAccess = false } = {}) {
     open,
     view,
     asExtension,
-    // null puts every setting back.
-    setSettings: (values) => asExtension((v) => (v ? chrome.storage.local.set(v) : chrome.storage.local.clear()), values),
-    // Writes a file of its own folder; returns its file:// address.
-    async file(name, content) {
-      const folder = await mkdtemp(join(dir, `f${++files}-`));
-      await writeFile(join(folder, name), content);
-      return pathToFileURL(join(folder, name)).href;
-    },
+    setSettings,
+    file,
+    inViewer,
     async close() {
       socket.close();
       if (browser.exitCode === null) {

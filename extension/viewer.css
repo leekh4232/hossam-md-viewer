@@ -1237,6 +1237,9 @@ body:not(.v-right-open) #v-right {
 }
 
 /* ---- Print (PDF): only the document, on paper ---- */
+@page {
+  background: var(--np-paper); /* the margins, which are black in a dark theme */
+}
 @media print {
   html,
   body {

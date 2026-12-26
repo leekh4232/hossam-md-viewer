@@ -621,6 +621,15 @@ async function resolveImages() {
   await Promise.all(jobs);
 }
 
+// Waits until every image is in or has failed, for `limit` ms at most.
+function imagesLoaded(limit) {
+  const jobs = [...doc.querySelectorAll('img')].map((img) => {
+    img.loading = 'eager';
+    return img.complete || new Promise((r) => (img.onload = img.onerror = r));
+  });
+  return Promise.race([Promise.all(jobs), sleep(limit)]);
+}
+
 // ---------- live reload ----------
 
 // Every pollSeconds the open file is read again (file:// URL by XHR, a
@@ -821,6 +830,7 @@ function applyFilter() {
 }
 filter.addEventListener('input', applyFilter);
 filter.addEventListener('keydown', (event) => {
+  if (event.isComposing) return; // the key ends a Hangul syllable
   if (event.key === 'Escape') {
     filter.value = '';
     applyFilter();
@@ -1096,7 +1106,10 @@ function permissionText() {
   const allowed = Object.keys(names).filter((k) => settings.pdfPermissions.includes(k));
   const blocked = Object.keys(names).filter((k) => !allowed.includes(k));
   if (blocked.length === 0) return '열고 나면 모든 작업을 허용합니다';
-  return `${blocked.map((k) => names[k]).join('·')}은 막고${allowed.length ? ` ${allowed.map((k) => names[k]).join('·')}만 허용합니다` : ' 아무 작업도 허용하지 않습니다'}`;
+  const list = blocked.map((k) => names[k]).join('·');
+  const particle = (list.charCodeAt(list.length - 1) - 0xac00) % 28 ? '은' : '는'; // by its final consonant
+  const limits = `${list}${particle} 막고${allowed.length ? ` ${allowed.map((k) => names[k]).join('·')}만 허용합니다` : ' 아무 작업도 허용하지 않습니다'}`;
+  return settings.ownerPassword ? limits : `${limits}. 환경 설정에서 소유자 비밀번호를 따로 정하지 않으면 이 비밀번호로 제한을 풀 수도 있습니다`;
 }
 $('v-pw-form').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -1146,31 +1159,28 @@ async function exportPdf(password = '') {
   const restore = paperMode();
   try {
     await codeThemeLoaded();
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // Two frames for the new look; a tab in the background gets none.
+    await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), sleep(300)]);
     await resolveImages();
+    await imagesLoaded(10_000);
     const page = pageSetup();
     const vars = { file: escapeHtml(title), date: localDate(), page: '<span class="pageNumber"></span>', total: '<span class="totalPages"></span>' };
     const band = (text, align, fontPx) =>
       `<div style="box-sizing:border-box;width:100%;padding:0 ${page.margin}in;${RUNNING}font-size:${fontPx}px;text-align:${align};">${text}</div>`;
     // Like NotePDF, no running text when the margin cannot hold it.
     const room = settings.pdfPageMargin >= settings.headerFooterFontSize * 2;
-    const header = band(room ? fill(settings.headerText, vars) : '', settings.headerAlign, settings.headerFooterFontSize);
-    const footer = band(room ? fill(settings.footerText, vars) : '', settings.footerAlign, settings.headerFooterFontSize);
-    const result = await chrome.runtime.sendMessage({
-      type: 'print',
-      options: {
-        paperWidth: page.width,
-        paperHeight: page.height,
-        marginTop: page.margin,
-        marginBottom: page.margin,
-        marginLeft: page.margin,
-        marginRight: page.margin,
-        headerTemplate: header,
-        footerTemplate: footer,
-      },
+    const header = band(room ? fill(escapeHtml(settings.headerText), vars) : '', settings.headerAlign, settings.headerFooterFontSize);
+    const footer = band(room ? fill(escapeHtml(settings.footerText), vars) : '', settings.footerAlign, settings.headerFooterFontSize);
+    let bytes = await printPdf({
+      paperWidth: page.width,
+      paperHeight: page.height,
+      marginTop: page.margin,
+      marginBottom: page.margin,
+      marginLeft: page.margin,
+      marginRight: page.margin,
+      headerTemplate: header,
+      footerTemplate: footer,
     });
-    if (!result?.ok) throw new Error(result?.error ?? '알 수 없는 오류');
-    let bytes = Uint8Array.from(atob(result.data), (c) => c.charCodeAt(0));
     if (password) {
       const { encryptPdf } = await import('./vendor/encrypt.js');
       bytes = await encryptPdf(bytes, password, {
@@ -1180,14 +1190,21 @@ async function exportPdf(password = '') {
     }
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     const base = fill(settings.outputFileName || '{name}', { name: title, date: localDate() }).trim() || title;
-    const filename = `${base}.pdf`.replace(/[\\/:*?"<>|]/g, '_');
-    const id = await chrome.downloads.download({ url, filename, conflictAction: 'uniquify', saveAs: settings.saveAs });
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    toast(`${(await savedName(id)) || filename} 을(를) 다운로드 폴더에 저장했습니다${password ? ' (비밀번호 걸림)' : ''}`);
+    const id = await chrome.downloads.download({ url, filename: `${safeName(base)}.pdf`, conflictAction: 'uniquify', saveAs: settings.saveAs });
+    const item = await downloaded(id);
+    URL.revokeObjectURL(url);
+    if (item.state === 'interrupted') throw new Error(item.error);
+    // The name differs from the asked one when that file exists ("travel (1).pdf").
+    const [file, folder] = item.filename.split(/[\\/]/).reverse();
+    toast(`${file} 을(를) ${folder} 폴더에 저장했습니다${password ? ' (비밀번호 걸림)' : ''}`);
   } catch (error) {
     const message = String(error?.message ?? error);
     if (/already attached|Another debugger/i.test(message)) {
       toast('개발자 도구가 열려 있으면 PDF를 바로 만들 수 없습니다. 개발자 도구를 닫고 다시 시도해 주세요', true);
+    } else if (/cancel/i.test(message)) {
+      toast('PDF 저장을 취소했습니다');
+    } else if (/NO_SPACE/.test(message)) {
+      toast('디스크에 남은 공간이 없어 PDF를 저장하지 못했습니다', true);
     } else {
       toast(`PDF를 만들지 못했습니다: ${message}`, true);
     }
@@ -1197,14 +1214,43 @@ async function exportPdf(password = '') {
   }
 }
 
-// The name Chrome gave the download, which differs from the asked one when
-// that file exists ("travel (1).pdf"). It is empty until Chrome has settled it.
-async function savedName(id) {
+// The tab as PDF bytes, printed by background.js and sent in parts.
+function printPdf(options) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    const port = chrome.runtime.connect({ name: 'print' });
+    port.onDisconnect.addListener(() => reject(new Error('변환이 도중에 끊겼습니다')));
+    port.onMessage.addListener(({ chunk, error }) => {
+      if (chunk) {
+        chunks.push(Uint8Array.from(atob(chunk), (c) => c.charCodeAt(0)));
+        return;
+      }
+      port.disconnect();
+      if (error) reject(new Error(error));
+      else resolve(new Blob(chunks).arrayBuffer().then((buffer) => new Uint8Array(buffer)));
+    });
+    port.postMessage({ options });
+  });
+}
+
+// The download's entry once it has ended, which may take an answer from the
+// user (where to save it).
+async function downloaded(id) {
   for (;;) {
     const [item] = await chrome.downloads.search({ id });
-    if (!item || item.filename || item.state !== 'in_progress') return item?.filename.split(/[\\/]/).pop();
-    await new Promise((r) => setTimeout(r, 50));
+    if (item.state !== 'in_progress') return item;
+    await sleep(50);
   }
+}
+
+// Chrome refuses a file name that starts with "." or "~", holds invisible
+// characters or is a device name of Windows.
+function safeName(name) {
+  const safe = name
+    .replace(/[\p{Cc}\p{Cf}]/gu, '')
+    .trim()
+    .replace(/[\\/:*?"<>|]|^[.~]+|[.~]+$/g, '_');
+  return /^(?:con|prn|aux|nul|clock\$|com\d|lpt\d)(?:\.|$)/i.test(safe) ? `_${safe}` : safe || '_';
 }
 
 // Paper size in inches from the options (NotePDF's table, in mm).
@@ -1708,6 +1754,8 @@ document.addEventListener('keydown', (event) => {
 window.addEventListener('resize', closeMarker);
 
 // ---------- misc ----------
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let toastTimer = 0;
 function toast(message, error = false) {

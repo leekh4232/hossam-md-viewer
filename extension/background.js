@@ -49,19 +49,20 @@ chrome.runtime.onStartup.addListener(syncWebScript);
 // Saved files serve reloads within one browser session only.
 chrome.runtime.onStartup.addListener(() => clearOpenFiles());
 
-chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (msg?.type === 'open-web' && sender.tab?.id !== undefined) {
-    void openViewer(sender.tab.id, sender.url);
-    return false;
-  }
-  if (msg?.type === 'print' && sender.tab?.id !== undefined) {
-    printTab(sender.tab.id, msg.options).then(
-      (data) => reply({ ok: true, data }),
-      (error) => reply({ ok: false, error: String(error?.message ?? error) })
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type === 'open-web' && sender.tab?.id !== undefined) void openViewer(sender.tab.id, sender.url);
+});
+
+// The viewer asks for its PDF over a port: { options } in; { chunk } (base64)
+// for each part, then { done } or { error } out. One message holds 64 MiB at most.
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'print' || port.sender?.tab?.id === undefined) return;
+  port.onMessage.addListener(({ options }) => {
+    printTab(port.sender.tab.id, options, (chunk) => port.postMessage({ chunk })).then(
+      () => port.postMessage({ done: true }),
+      (error) => port.postMessage({ error: String(error?.message ?? error) })
     );
-    return true; // reply comes later
-  }
-  return false;
+  });
 });
 
 // Shows a file:// or web document in the viewer, unless "파일 자동으로 열기"
@@ -74,18 +75,23 @@ async function openViewer(tabId, url) {
 // Page.printToPDF through the debugger: a real PDF with selectable text and
 // the running header/footer, without the print dialog. Chrome shows its
 // "debugging this browser" bar while attached, so it is detached right away.
-async function printTab(tabId, options) {
+const CHUNK = 8 * 1024 * 1024; // bytes
+async function printTab(tabId, options, onChunk) {
   const target = { tabId };
   await chrome.debugger.attach(target, '1.3');
   try {
-    const result = await chrome.debugger.sendCommand(target, 'Page.printToPDF', {
+    const { stream } = await chrome.debugger.sendCommand(target, 'Page.printToPDF', {
       printBackground: true,
       displayHeaderFooter: true,
       generateDocumentOutline: true,
-      transferMode: 'ReturnAsBase64',
+      transferMode: 'ReturnAsStream',
       ...options,
     });
-    return result.data;
+    for (let eof = false; !eof; ) {
+      const part = await chrome.debugger.sendCommand(target, 'IO.read', { handle: stream, size: CHUNK });
+      if (part.data) onChunk(part.data);
+      eof = part.eof;
+    }
   } finally {
     await chrome.debugger.detach(target).catch(() => {});
   }
