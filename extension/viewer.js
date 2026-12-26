@@ -1403,9 +1403,8 @@ function marked(tag, color) {
   for (const cell of [...new Set(edits.map((edit) => edit.cell))].sort((p, q) => q - p)) {
     const span = cellSourceSpan(json, cell);
     if (!span) return null;
-    const lines = notebook.cells[cell].source;
-    const text = edited(Array.isArray(lines) ? lines.join('') : lines, edits.filter((edit) => edit.cell === cell));
-    json = json.slice(0, span[0]) + sourceLiteral(json.slice(span[0], span[1]), text) + json.slice(span[1]);
+    const literal = editedLiteral(json.slice(span[0], span[1]), edits.filter((edit) => edit.cell === cell));
+    json = json.slice(0, span[0]) + literal + json.slice(span[1]);
   }
   return json;
 }
@@ -1482,14 +1481,41 @@ function cellSourceSpan(json, index) {
   return span;
 }
 
-// The cell source as JSON in the shape it had: one string, or a list of
-// lines with the same line breaks (LF or CRLF) and indentation.
-function sourceLiteral(was, text) {
-  if (!was.startsWith('[')) return JSON.stringify(text);
-  const lines = text.split(/(?<=\n)/).map((line) => JSON.stringify(line));
-  const indent = /\r?\n[ \t]*(?=")/.exec(was)?.[0];
-  if (indent === undefined) return `[${lines.join(', ')}]`;
-  return `[${lines.map((line) => indent + line).join(',')}${/\r?\n[ \t]*(?=\]$)/.exec(was)?.[0] ?? ''}]`;
+// The edits made in the cell source's JSON itself (one string, or a list of
+// lines), so its escapes, line breaks and spacing keep their exact bytes.
+function editedLiteral(literal, edits) {
+  const starts = []; // where each character of the source stands in the literal
+  const ends = [];
+  let inString = false;
+  for (const { 0: char, index } of literal.matchAll(/\\u.{4}|\\.|[^\\]/g)) {
+    if (char === '"') {
+      inString = !inString;
+    } else if (inString) {
+      starts.push(index);
+      ends.push(index + char.length);
+    }
+  }
+  return edited(
+    literal,
+    edits.map(({ at, cut, add }) =>
+      cut ? { at: starts[at], cut: ends[at + cut - 1] - starts[at] } : { at: starts[at] ?? ends.at(-1), add: JSON.stringify(add).slice(1, -1) }
+    )
+  );
+}
+
+// The file's text with its byte order mark, or null (and a message) when it is
+// not UTF-8: writing it back would turn what could not be read into U+FFFD.
+async function readExact(handle) {
+  const bytes = await (await handle.getFile()).arrayBuffer();
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    // UTF-16 without a byte order mark can pass for UTF-8, with NULs in it.
+    if (!text.includes('\0')) return text;
+  } catch {
+    // not UTF-8
+  }
+  toast('UTF-8로 읽을 수 없는 글자가 있어 원본에 저장하지 않았습니다. 파일을 UTF-8로 저장한 뒤 강조해 주세요', true);
+  return null;
 }
 
 // A file opened by its file:// URL has no handle to write through, so the
@@ -1510,8 +1536,9 @@ async function sourceHandle() {
   } catch {
     return null; // cancelled
   }
-  const file = await handle.getFile();
-  if (file.name !== source.name || (await file.text()) !== source.text) {
+  const text = await readExact(handle);
+  if (text === null) return null;
+  if (handle.name !== source.name || text.replace(/^\ufeff/, '') !== source.text) {
     toast(`지금 보고 있는 ${source.name} 파일이 아닙니다. 같은 파일을 골라 주세요`, true);
     return null;
   }
@@ -1521,6 +1548,9 @@ async function sourceHandle() {
 
 // Writes the file's new text. False when it was not written.
 async function writeSource(text) {
+  // What the edits were made on: source.text may be read again while Chrome asks.
+  const was = source.text;
+  let out;
   try {
     const handle = await sourceHandle();
     if (!handle) return false;
@@ -1532,20 +1562,27 @@ async function writeSource(text) {
       source.detached = false;
       startPolling();
     }
-    const file = await handle.getFile();
-    if ((await file.text()) !== source.text) {
+    const now = await readExact(handle);
+    if (now === null) return false;
+    const bom = now.startsWith('\ufeff') ? '\ufeff' : '';
+    let same = now === bom + was;
+    if (same) {
+      // Chrome writes to a copy that takes the file's place on close(), so the
+      // file is read once more just before that.
+      out = await handle.createWritable();
+      await out.write(bom + text);
+      same = (await readExact(handle)) === now;
+    }
+    if (!same) {
+      await out?.abort();
       toast('파일이 그사이 바뀌었습니다. 다시 그린 뒤에 강조해 주세요', true);
       void checkOnce();
       return false;
     }
-    // file.text() drops a byte order mark; it is put back.
-    const head = new Uint8Array(await file.slice(0, 3).arrayBuffer());
-    const bom = head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf ? '﻿' : '';
-    const out = await handle.createWritable();
-    await out.write(bom + text);
     await out.close();
     return true;
   } catch (error) {
+    await out?.abort().catch(() => {}); // drops the unfinished copy
     // Chrome asks for write access only right after a click; picking the
     // file can use that click up.
     if (['NotAllowedError', 'SecurityError'].includes(error?.name)) toast('쓰기 허용이 필요합니다. 강조 단추를 한 번 더 눌러 주세요', true);
