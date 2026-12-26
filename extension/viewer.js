@@ -625,12 +625,27 @@ function followLink(event) {
 doc.addEventListener('click', followLink);
 doc.addEventListener('auxclick', followLink); // the middle button
 
+// A local document keeps its HTML, but not what acts on the viewer page around
+// it: tags that lead the tab elsewhere, load pages or send forms go, and its
+// style sheets (pandas tables have them) reach only the document.
+function confine(content) {
+  content.querySelectorAll('meta, base, link, iframe, frame, object, embed').forEach((el) => el.remove());
+  content.querySelectorAll('form').forEach((form) => form.replaceWith(...form.childNodes));
+  content.querySelectorAll('style').forEach((style) => {
+    // Written out again from the parsed rules, so a stray "}" cannot end the scope.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(style.textContent);
+    style.textContent = `@scope (.np-document) {\n${[...sheet.cssRules].map((rule) => rule.cssText).join('\n')}\n}`;
+  });
+}
+
 // Parsed in a <template> so relative image paths are not requested from the
 // extension's own folder; they wait in data-src until resolveImages. Every
 // render passes here, so a web document is cleaned here too.
 function holdImages(html) {
   const template = document.createElement('template');
   template.innerHTML = isRemote(source?.url) ? sanitizeHtml(html) : html;
+  confine(template.content);
   template.content.querySelectorAll('img[src]').forEach((img) => {
     const raw = img.getAttribute('src');
     if (/^(data:|blob:|https?:)/i.test(raw)) return;

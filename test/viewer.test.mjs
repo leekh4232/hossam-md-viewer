@@ -184,3 +184,102 @@ test('no empty space is left to scroll after zooming out with the marker toolbar
   await chrome.setSettings(null);
   assert.ok(extra < 120, `${extra}px`);
 });
+
+// ---------- HTML in the document ----------
+
+const PANDAS = `<div><style scoped>
+  .dataframe tbody tr th { color: rgb(9, 8, 7); }
+  </style><table border="1" class="dataframe"><thead><tr><th></th><th>x</th></tr></thead><tbody><tr><th>0</th><td>1</td></tr></tbody></table></div>`;
+const STYLER = '<style type="text/css">#T_a_row0_col0 { background-color: #ffcc00; }</style><table id="T_a"><tbody><tr><td id="T_a_row0_col0">1</td></tr></tbody></table>';
+const htmlCell = (html) => ({ ...code(''), outputs: [{ output_type: 'display_data', metadata: {}, data: { 'text/html': html } }] });
+
+test("pandas' own styles still apply", async () => {
+  const styles = await inViewer('a.ipynb', notebook(htmlCell(PANDAS), htmlCell(STYLER)), () => {
+    const get = (query, key) => getComputedStyle(document.querySelector(query))[key];
+    return [get('#v-doc .dataframe tbody th', 'color'), get('#v-doc #T_a_row0_col0', 'backgroundColor')];
+  });
+  assert.deepEqual(styles, ['rgb(9, 8, 7)', 'rgb(255, 204, 0)']);
+});
+
+test('HTML in a local document stays inside the document', async () => {
+  const html = [
+    '<meta http-equiv="refresh" content="0;url=https://example.invalid/">',
+    '<base href="https://example.invalid/">',
+    '<link rel="stylesheet" href="https://example.invalid/a.css">',
+    '<iframe src="https://example.invalid/"></iframe><object data="x"></object><embed src="x">',
+    '<form action="https://example.invalid/"><b>양식 글</b><button>보내기</button></form>',
+    '<style>#v-toolbar { display: none } } #v-left { display: none } p { color: rgb(1, 2, 3) }</style>',
+    '<p>본문 글</p>',
+  ].join('\n');
+  for (const [name, content] of [
+    ['a.md', html],
+    ['a.ipynb', notebook(htmlCell(html))],
+  ]) {
+    const page = await chrome.view(await chrome.file(name, content));
+    const result = await page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 500));
+      const shown = (id) => getComputedStyle(document.getElementById(id)).display !== 'none';
+      return {
+        there: location.protocol,
+        bars: shown('v-toolbar') && shown('v-left'),
+        colour: getComputedStyle([...document.querySelectorAll('#v-doc p')].at(-1)).color,
+        left: document.querySelectorAll('#v-doc :is(meta, base, link, iframe, object, embed, form)').length,
+        text: document.getElementById('v-doc').textContent.includes('양식 글'),
+      };
+    });
+    await page.close();
+    assert.deepEqual(result, { there: 'chrome-extension:', bars: true, colour: 'rgb(1, 2, 3)', left: 0, text: true });
+  }
+});
+
+// ---------- options page ----------
+
+async function optionsPage() {
+  const page = await chrome.open(`${chrome.base}options.html`);
+  await page.until(`document.getElementById('f-theme') !== null`);
+  return page;
+}
+
+test('an emptied number goes back to its default', async () => {
+  const page = await optionsPage();
+  const margin = await page.evaluate(async () => {
+    const el = document.getElementById('f-pdfPageMargin');
+    el.value = '';
+    el.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r, 200));
+    return [el.value, (await chrome.storage.local.get('pdfPageMargin')).pdfPageMargin];
+  });
+  await page.close();
+  await chrome.setSettings(null);
+  assert.deepEqual(margin, ['48', 48]);
+});
+
+test('the options page follows changes made in a viewer', async () => {
+  const page = await optionsPage();
+  await chrome.setSettings({ theme: 'nord', widthMode: 'wide', leftOpen: false, pdfPermissions: ['print'], outputFileName: 'x' });
+  await new Promise((r) => setTimeout(r, 300));
+  const get = () =>
+    page.evaluate(() => {
+      const el = (key) => document.getElementById(`f-${key}`);
+      return [el('theme').value, el('widthMode').value, el('leftOpen').checked, [...el('pdfPermissions').querySelectorAll('input:checked')].map((i) => i.value).join(), el('outputFileName').value];
+    });
+  assert.deepEqual(await get(), ['nord', 'wide', false, 'print', 'x']);
+  await chrome.setSettings(null);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(await get(), ['light', 'normal', true, 'annot-forms', '{name}']);
+  await page.close();
+});
+
+test('resetting the options gives the web access back', async () => {
+  const page = await optionsPage();
+  const removed = await page.evaluate(async () => {
+    window.confirm = () => true;
+    let origins;
+    chrome.permissions.remove = async (permissions) => (origins = permissions.origins);
+    document.getElementById('reset').click();
+    await new Promise((r) => setTimeout(r, 300));
+    return origins;
+  });
+  await page.close();
+  assert.deepEqual(removed, ['http://*/*', 'https://*/*']);
+});
