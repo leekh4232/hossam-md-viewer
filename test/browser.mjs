@@ -69,9 +69,8 @@ export async function launch({ webAccess = false } = {}) {
   const downloads = join(dir, 'downloads');
   await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
 
-  // A new tab. evaluate() takes an expression, or a function and its arguments.
-  async function open(url, { width, height, before } = {}) {
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  // A tab. evaluate() takes an expression, or a function and its arguments.
+  async function attach(targetId) {
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const page = {
       targetId,
@@ -88,6 +87,12 @@ export async function launch({ webAccess = false } = {}) {
       close: () => send('Target.closeTarget', { targetId }),
     };
     await page.send('Page.enable');
+    return page;
+  }
+
+  async function open(url, { width, height, before } = {}) {
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+    const page = await attach(targetId);
     if (before) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(${before})()` });
     if (width) await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await page.goto(url);
@@ -140,6 +145,7 @@ export async function launch({ webAccess = false } = {}) {
     base,
     downloads,
     send,
+    attach,
     open,
     view,
     asExtension,

@@ -85,11 +85,10 @@ function viewerUrl(url) {
 }
 
 // Shows a file:// or web document in the viewer, unless "파일 자동으로 열기"
-// is off (it covers both). An incognito tab keeps its text: Chrome shows no
-// extension page there.
+// is off (it covers both).
 async function openViewer(tabId, url) {
-  const [{ autoOpen }, tab] = await Promise.all([chrome.storage.local.get({ autoOpen: DEFAULTS.autoOpen }), chrome.tabs.get(tabId).catch(() => null)]);
-  if (autoOpen && !tab?.incognito) chrome.tabs.update(tabId, { url: viewerUrl(url) });
+  const { autoOpen } = await chrome.storage.local.get({ autoOpen: DEFAULTS.autoOpen });
+  if (autoOpen) chrome.tabs.update(tabId, { url: viewerUrl(url) });
 }
 
 // Page.printToPDF through the debugger: a real PDF with selectable text and

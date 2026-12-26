@@ -19,6 +19,7 @@
     "service_worker": "background.js",
     "type": "module"
   },
+  "incognito": "split",
   "permissions": [
     "webNavigation",
     "storage",
