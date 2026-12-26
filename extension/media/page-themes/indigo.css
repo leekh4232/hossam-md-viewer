@@ -239,6 +239,10 @@
   border-bottom: 1px solid var(--indigo-line);
   padding: 0.4em 0.6em;
   vertical-align: top;
+}
+/* A cell aligned in the Markdown (":-:", "--:") has an align attribute, which
+   any text-align here would override. */
+[data-page-theme="indigo"] .np-document :is(th, td):not([align]) {
   text-align: left;
 }
 /* Columns take the browser's automatic widths; the first column is not

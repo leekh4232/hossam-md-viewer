@@ -298,6 +298,8 @@
 :root[data-doc-style="academic"] .np-document :is(th, td) {
   border: 0;
   padding: 0.35em 0.8em;
+}
+:root[data-doc-style="academic"] .np-document :is(th, td):not([align]) {
   text-align: left;
 }
 :root[data-doc-style="academic"] .np-document thead th {
