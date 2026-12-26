@@ -1,8 +1,8 @@
 # Hossam MD Viewer
 
-[NotePDF](https://hnp.hossam.kr) VS Code 확장의 크롬 확장 버전임. `.ipynb` · `.md` 파일을 NotePDF와 같은 테마(Indigo 페이지 테마 + NotePDF Dark 코드 테마)로 보여 주고 PDF로 변환함
+[NotePDF](https://hossam.kr/apps/hossam-notepdf/) VS Code 확장의 크롬 확장 버전임. `.ipynb` · `.md` 파일을 NotePDF와 같은 테마(Indigo 페이지 테마 + NotePDF Dark 코드 테마)로 보여 주고 PDF로 변환함
 
-- 사용법 매뉴얼(그림 따라 하기 · 예제 파일): [hmv.hossam.kr/manual.html](https://hmv.hossam.kr/manual.html)
+- 사용법 매뉴얼(그림 따라 하기 · 예제 파일): [hossam.kr/apps/hossam-md-viewer/manual.html](https://hossam.kr/apps/hossam-md-viewer/manual.html)
 
 ## 기능
 
@@ -25,7 +25,7 @@
 | 비밀번호 PDF | **PDF** 옆 자물쇠 단추. NotePDF와 같이 AES-256으로 암호화하고 메모 · 양식 입력만 허용(인쇄 · 복사 · 편집은 막음). 입력한 비밀번호로 소유자 권한도 풀림. **이 비밀번호를 기억하기**를 켜면 다음에 미리 채워 둠 |
 | 자동 새로 고침 | 파일이 바뀌면 1초 안에 다시 그림. 읽던 위치 유지. 끌어다 놓거나 **파일 열기**로 연 파일, 문서가 링크한 그림 파일도 감시함. 셋 다 환경 설정에서 켜고 끔. 웹 주소로 연 문서는 감시하지 않음(열거나 새로 고칠 때마다 서버에서 새로 받음) |
 | 끌어다 놓기 | 뷰어 창에 파일을 끌어다 놓거나 **파일 열기**로 고름 |
-| 도움말 | 툴바의 톱니바퀴 옆 물음표 단추나 팝업의 **도움말**을 누르면 [사용법 매뉴얼](https://hmv.hossam.kr/manual.html)이 새 탭으로 열림(0.1.10부터) |
+| 도움말 | 툴바의 톱니바퀴 옆 물음표 단추나 팝업의 **도움말**을 누르면 [사용법 매뉴얼](https://hossam.kr/apps/hossam-md-viewer/manual.html)이 새 탭으로 열림(0.1.10부터) |
 
 ## 환경 설정
 
@@ -72,7 +72,7 @@
 
 ## 설치
 
-- 단계별 안내(설치 · 윈도우 · 맥 기본 프로그램 지정 · 문제 해결): [hmv.hossam.kr/install.html](https://hmv.hossam.kr/install.html)
+- 단계별 안내(설치 · 윈도우 · 맥 기본 프로그램 지정 · 문제 해결): [hossam.kr/apps/hossam-md-viewer/install.html](https://hossam.kr/apps/hossam-md-viewer/install.html)
 
 ### Chrome 웹 스토어
 
