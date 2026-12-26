@@ -54,7 +54,8 @@ test('a PDF larger than one message can hold is made', async () => {
 });
 
 for (const name of ['.숨김.md', '~메모.md', 'con.md', 'a\u200bb.md']) {
-  test(`a PDF of ${JSON.stringify(name)} is made`, async () => {
+  const skip = name === 'con.md' && process.platform === 'win32'; // no such file there
+  test(`a PDF of ${JSON.stringify(name)} is made`, { skip }, async () => {
     const page = await chrome.view(await chrome.file(name, '# 가\n'));
     const { toast, bytes } = await pdfOf(page);
     await page.close();
