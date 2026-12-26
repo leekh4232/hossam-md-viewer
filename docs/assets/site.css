@@ -117,3 +117,18 @@ footer a { color: var(--sub); }
 @media (max-width: 520px) {
   .bar nav { gap: 4px 12px; font-size: 13px; }
 }
+
+/* manual page */
+.manual h2 { font-size: 26px; margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); }
+.manual h3 { font-size: 19px; margin: 44px 0 10px; }
+.contents { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; }
+.contents ul { list-style: none; padding: 0; margin: 0; }
+.contents ul ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 16px; padding: 0 0 8px 16px; font-size: 15px; }
+.doc .goal { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px 10px 34px; }
+.figone { margin: 16px 0 28px; }
+.figone img { width: 100%; border: 1px solid var(--line); border-radius: 8px; }
+.figone figcaption { color: var(--sub); margin-top: 10px; }
+.manual ol.figsteps li p { margin: 0; }
+.scroll { overflow-x: auto; }
+.scroll td:first-child { min-width: 3.2em; }
+.scroll td:nth-child(2) { min-width: 6.5em; }

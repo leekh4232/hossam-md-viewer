@@ -2,6 +2,8 @@
 
 [NotePDF](https://hnp.hossam.kr) VS Code 확장의 크롬 확장 버전임. `.ipynb` · `.md` 파일을 NotePDF와 같은 테마(Indigo 페이지 테마 + NotePDF Dark 코드 테마)로 보여 주고 PDF로 변환함
 
+- 사용법 매뉴얼(그림 따라 하기 · 예제 파일): [hmv.hossam.kr/manual.html](https://hmv.hossam.kr/manual.html)
+
 ## 기능
 
 | 기능 | 내용 |
