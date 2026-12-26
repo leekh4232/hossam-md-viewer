@@ -503,7 +503,7 @@ function fixLinks() {
     }
     if (!source.url) return;
     try {
-      const url = new URL(href, source.url);
+      const url = resolveUrl(href);
       if (url.protocol === 'file:' && /\.(ipynb|md|markdown)$/i.test(url.pathname)) {
         a.href = `viewer.html?file=${encodeURIComponent(url.href.split('#')[0])}`;
       } else {
@@ -550,19 +550,24 @@ function holdImages(html) {
   return template.content;
 }
 
-// The address of an image next to a local document. A drive letter would read
-// as a URL scheme, and a # or ? before the file extension belongs to a name
-// ("C# 자료/그림.png"); one after it ("그림.png?v=2") is left alone. The Markdown
-// renderer has already turned a backslash into %5C.
-function imageUrl(raw) {
-  if (/^file:/i.test(raw)) return new URL(raw, source.url);
-  const path = raw.replace(/^[a-z]:(?:[\\/]|%5C).*/i, (drive) => `file:///${drive.replace(/%5C/gi, '/')}`);
-  return new URL(path.replace(/[#?](?=.*\.[a-z])/gi, encodeURIComponent), source.url);
+// The address an image or link in the document names. In a local path a drive
+// letter would read as a URL scheme, and a # or ? belongs to a name
+// ("C# 자료/그림.png") unless it follows a file extension ("글.md#제목",
+// "그림.png?v=2"). A % that starts no UTF-8 escape is a plain one ("100%DB").
+// The Markdown renderer has already turned a backslash into %5C.
+const PERCENT = /(%[0-7][\da-f]|%[cd][\da-f]%[89ab][\da-f]|%e[\da-f](?:%[89ab][\da-f]){2}|%f[0-7](?:%[89ab][\da-f]){3})|%/gi;
+function resolveUrl(raw) {
+  if (isRemote(source.url) || /^[a-z][a-z\d+.-]+:/i.test(raw)) return new URL(raw, source.url);
+  const path = raw
+    .replace(/^[a-z]:(?:[\\/]|%5C).*/i, (drive) => `file:///${drive.replace(/%5C/gi, '/')}`)
+    .replace(PERCENT, (whole, escape) => escape ?? '%25')
+    .replace(/(?<!\.[a-z]\w*)[#?](?=.*\.[a-z])/gi, encodeURIComponent);
+  return new URL(path, source.url);
 }
 
 function cachedImage(raw) {
   try {
-    return imageCache.get(imageUrl(raw).href) ?? null;
+    return imageCache.get(resolveUrl(raw).href) ?? null;
   } catch {
     return null;
   }
@@ -576,7 +581,7 @@ async function resolveImages() {
     const raw = img.dataset.src;
     let url;
     try {
-      url = imageUrl(raw);
+      url = resolveUrl(raw);
     } catch {
       return;
     }
@@ -658,7 +663,7 @@ async function refreshChangedImages() {
   const urls = new Set();
   for (const img of doc.querySelectorAll('img[data-src]')) {
     try {
-      const url = imageUrl(img.dataset.src);
+      const url = resolveUrl(img.dataset.src);
       if (url.protocol === 'file:' && imageCache.has(url.href)) urls.add(url.href);
     } catch {
       // not a URL
