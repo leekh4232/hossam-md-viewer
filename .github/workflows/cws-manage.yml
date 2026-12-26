@@ -1,0 +1,34 @@
+name: Chrome Web Store manage
+
+# By hand only: looks at the store item, or withdraws the submission under
+# review. Each answer of the API is logged whole; the secrets are not.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'status: show the item; cancel: withdraw the submission'
+        type: choice
+        options: [status, cancel]
+        default: status
+
+jobs:
+  manage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Call the Chrome Web Store API
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          ACTION: ${{ inputs.action }}
+        run: node scripts/cws-manage.mjs "$ACTION"
