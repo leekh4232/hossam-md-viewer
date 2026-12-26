@@ -1472,12 +1472,36 @@ let notebook = null; // the parsed .ipynb on screen
 let picked = null; // the selection the toolbar acts on: { range, units, covered }
 let saving = false;
 
-// The Markdown a node was rendered from: the file, or its notebook cell.
+// The Markdown a node was rendered from: the file (cell -1), or its notebook cell.
 function markdownOf(node) {
-  if (source.kind === 'md') return { cell: -1, text: source.text };
-  const cell = Number(node.parentElement.closest('[data-cell]')?.dataset.cell ?? -1);
+  const cell = source.kind === 'md' ? -1 : Number(node.parentElement.closest('[data-cell]')?.dataset.cell ?? -1);
+  return { cell, text: cellText(cell) };
+}
+function cellText(cell) {
+  if (source.kind === 'md') return source.text;
   const text = notebook?.cells[cell]?.source ?? '';
-  return { cell, text: Array.isArray(text) ? text.join('') : text };
+  return Array.isArray(text) ? text.join('') : text;
+}
+
+// Where each character of a line on screen, and its end, stands in the
+// Markdown from `at` on, and whether the two are the same there. The screen
+// shows "&amp;" as "&" and a table's "\|" as "|".
+const entity = document.createElement('textarea');
+function sourceSpots(line, text, at) {
+  const spots = [];
+  while (spots.length < line.length) {
+    const written = /^(?:\\\||&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]*);)/i.exec(text.slice(at, at + 40))?.[0];
+    let shown = text[at];
+    if (written) {
+      entity.innerHTML = written;
+      shown = written === '\\|' ? '|' : entity.value;
+    }
+    const same = line.startsWith(shown, spots.length);
+    const length = same ? shown.length : 1;
+    for (let i = 0; i < length; i++) spots.push({ at, same });
+    at += same && written ? written.length : 1;
+  }
+  return [...spots, { at, same: true }];
 }
 
 // The selected text as units that can be wrapped in the source: a text run
@@ -1512,18 +1536,9 @@ function pick(range) {
     const start = from + part.length - part.trimStart().length;
     const end = to - (part.length - part.trimEnd().length);
     if (start >= end) continue;
-    const offset = (index) => {
-      const lines = node.data.slice(0, index).split('\n');
-      return at[lines.length - 1] + lines[lines.length - 1].length;
-    };
-    // What is on screen must be what is in the file; "&amp;" shown as "&" is not.
-    let index = start;
-    const same = node.data.slice(start, end).split('\n').every((line) => {
-      const ok = text.startsWith(line, offset(index));
-      index += line.length + 1;
-      return ok;
-    });
-    if (same) add(node, node, cell, offset(start), offset(end));
+    // A line's end stands for its line break, so the places are the node's own.
+    const spots = node.data.split('\n').flatMap((line, i) => sourceSpots(line, text, at[i]));
+    if (spots.slice(start, end).every((spot) => spot.same)) add(node, node, cell, spots[start].at, spots[end].at);
   }
   return { range, units, covered };
 }
@@ -1536,10 +1551,92 @@ function pieces(units) {
   for (let i = 0; i < units.length; ) {
     let last = i;
     for (let k = i; k < units.length && units[k].block === units[i].block; k++) if (units[k].parent === units[i].parent) last = k;
-    out.push({ cell: units[i].cell, a: units[i].a, b: units[last].b });
+    out.push({ cell: units[i].cell, a: units[i].a, b: units[last].b, parent: units[i].parent });
     i = last + 1;
   }
   return out;
+}
+
+// The source range of an element with everything that writes it: emphasis or a
+// link, or a mark. Null for any other element.
+function rangeOf(el) {
+  const note = (child, key) => (child?.nodeType === Node.COMMENT_NODE && child.data.startsWith(key) ? child.data.slice(2).split(',').map(Number) : null);
+  if (!el.matches(MARK_TAGS)) return note(el.firstChild, 'w:');
+  const close = note(el.lastChild, 'x:');
+  return close && [Number(el.dataset.o.split(',')[0]), close[1]];
+}
+
+// Whether an element has text and all of it is selected.
+function isCovered(el, covered) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let any = false;
+  while (walker.nextNode()) {
+    if (!covered.get(walker.currentNode)) return false;
+    any = true;
+  }
+  return any;
+}
+
+// Pieces that fill emphasis or a link go around it: "**<mark>중요</mark>**한"
+// would no longer be bold (a closing ** between a sign and a letter does not
+// count), and a tag inside "<https://...>" or "[이름]" breaks the link.
+function widened(list, covered) {
+  const out = [];
+  for (const { cell, a, b, parent } of list) {
+    let piece = { cell, a, b };
+    for (let el = parent; doc.contains(el) && isCovered(el, covered); el = el.parentElement) {
+      const range = rangeOf(el);
+      if (!range) break;
+      piece = { cell, a: range[0], b: range[1] };
+    }
+    if (!out.some((other) => other.cell === cell && other.a <= piece.a && piece.b <= other.b)) out.push(piece);
+  }
+  return out;
+}
+
+// Edits that write the emphasis around the units as tags ("**" as <strong>),
+// which count wherever they stand. Emphasis inside one of the pieces may stay.
+function emphasisAsTags(units, pieces) {
+  const edits = [];
+  const seen = new Set();
+  for (const { node, cell } of units) {
+    for (let el = node.parentElement; el && el !== doc; el = el.parentElement) {
+      const range = ['STRONG', 'EM', 'DEL'].includes(el.tagName) && rangeOf(el);
+      if (!range || seen.has(el)) continue;
+      seen.add(el);
+      const [start, end] = range;
+      if (pieces.some((piece) => piece.cell === cell && piece.a <= start && end <= piece.b)) continue;
+      const sign = /^(?:\*\*|__|~+)/.exec(cellText(cell).slice(start, end))?.[0];
+      const cut = el.tagName === 'EM' ? 1 : sign.length;
+      const name = el.tagName.toLowerCase();
+      edits.push({ cell, at: start, cut }, { cell, at: start, add: `<${name}>` }, { cell, at: end - cut, cut }, { cell, at: end - cut, add: `</${name}>` });
+    }
+  }
+  return edits;
+}
+
+// Whether the document still reads the same with the edits: the same text and
+// structure once the marks are taken out. Taking a mark off may also mend
+// emphasis that the mark had broken, so signs may go from the text.
+function keepsShape(edits, erasing) {
+  const draw = (text) => {
+    const template = document.createElement('template');
+    template.innerHTML =
+      source.kind === 'md' ? renderMarkdown(text, { sourceMap: true }) : renderNotebook({ cells: [{ cell_type: 'markdown', source: text }] }, { sourceMap: true });
+    template.content.querySelectorAll('b, i, u, mark').forEach((el) => el.replaceWith(...el.childNodes));
+    const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_COMMENT);
+    const notes = [];
+    while (walker.nextNode()) notes.push(walker.currentNode);
+    notes.forEach((note) => note.remove());
+    template.content.normalize();
+    return template;
+  };
+  return [...new Set(edits.map((edit) => edit.cell))].every((cell) => {
+    const text = cellText(cell);
+    const was = draw(text);
+    const now = draw(edited(text, edits.filter((edit) => edit.cell === cell)));
+    return now.innerHTML === was.innerHTML || (erasing && now.content.textContent.length < was.content.textContent.length);
+  });
 }
 
 function holder(node, tag) {
@@ -1562,47 +1659,51 @@ function isOn(tag, color) {
 
 // The file's new text for a toolbar button: the mark goes on, or comes off
 // when the whole selection has it. No tag: every mark on the selection goes.
+// Null when there is nothing to change, or no way to write it that keeps the
+// document as it is.
 function marked(tag, color) {
   const { units, covered } = picked;
-  const edits = []; // { cell, at, cut } or { cell, at, add }
   let gone;
+  let ways = [[], emphasisAsTags(units, [])]; // of edits: { cell, at, cut } or { cell, at, add }
+  const erasing = !tag || isOn(tag, color);
   if (!tag) {
     gone = units.flatMap((unit) => {
       const all = [];
       for (let el = unit.node.parentElement.closest(MARK_TAGS); el && doc.contains(el); el = el.parentElement.closest(MARK_TAGS)) all.push(el);
       return all;
     });
-  } else if (isOn(tag, color)) {
+  } else if (erasing) {
     gone = units.map((unit) => holder(unit.node, tag));
   } else {
     // The same mark lying wholly inside the selection is replaced.
-    gone = [...doc.querySelectorAll(`${tag}[data-o]`)].filter((el) => {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      let any = false;
-      while (walker.nextNode()) {
-        if (!covered.get(walker.currentNode)) return false;
-        any = true;
-      }
-      return any;
-    });
+    gone = [...doc.querySelectorAll(`${tag}[data-o]`)].filter((el) => isCovered(el, covered));
     const open = tag === 'mark' && HL[color] ? `<mark style="background-color:${HL[color]}">` : `<${tag}>`;
     const todo = units.filter((unit) => {
       const el = holder(unit.node, tag);
       return !el || gone.includes(el) || (tag === 'mark' && colorOf(el) !== color);
     });
-    for (const { cell, a, b } of pieces(todo)) edits.push({ cell, at: a, add: open }, { cell, at: b, add: `</${tag}>` });
+    const wrap = (list) => list.flatMap(({ cell, a, b }) => [{ cell, at: a, add: open }, { cell, at: b, add: `</${tag}>` }]);
+    const tight = pieces(todo);
+    const wide = widened(tight, covered);
+    ways = [wrap(tight), wrap(wide), [...wrap(wide), ...emphasisAsTags(todo, wide)]];
   }
+  const cuts = [];
   for (const el of new Set(gone)) {
     const { cell, text } = markdownOf(el);
     const [a, b] = el.dataset.o.split(',').map(Number);
     if (!new RegExp(`^<${el.tagName}[\\s>]`, 'i').test(text.slice(a, b))) continue;
-    edits.push({ cell, at: a, cut: b - a });
+    cuts.push({ cell, at: a, cut: b - a });
     const close = el.lastChild?.nodeType === Node.COMMENT_NODE && /^x:(\d+),(\d+)$/.exec(el.lastChild.data);
     if (close && new RegExp(`^</${el.tagName}\\s*>$`, 'i').test(text.slice(close[1], close[2]))) {
-      edits.push({ cell, at: Number(close[1]), cut: close[2] - close[1] });
+      cuts.push({ cell, at: Number(close[1]), cut: close[2] - close[1] });
     }
   }
-  if (edits.length === 0) return null;
+  if (!cuts.length && !ways[0].length) return null;
+  const edits = ways.map((way) => [...way, ...cuts]).find((way) => keepsShape(way, erasing));
+  if (!edits) {
+    toast('이 부분만 바꾸면 문서의 굵은 글씨나 링크가 깨져 저장하지 않았습니다. 앞뒤 글자나 링크 전체를 함께 골라 주세요', true);
+    return null;
+  }
   if (source.kind === 'md') return edited(source.text, edits);
   // A notebook: only the source of the cells that changed is rewritten, from
   // the last cell so the earlier ones stay where they are in the file.

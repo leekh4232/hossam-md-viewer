@@ -163,6 +163,7 @@ function parseWithLines(source: string): string {
 //   <!--a:12,19-->        before a code span or an escaped character; its whole source range
 //   <b data-o="12,15">    an inline b / i / u / mark opening tag's source range
 //   <!--x:30,34--></b>    and the closing tag's
+//   <strong><!--w:8,20-->  the source range of emphasis or a link, marks included
 // Comments are used because they change neither the text nor what CSS matches.
 
 // A piece of the lexed text and, for each of its lines, the source offset
@@ -171,7 +172,11 @@ function parseWithLines(source: string): string {
 interface Mapped {
   text: string;
   ends: number[];
+  // In a table cell each "|" of the text is a "\|" in the source.
+  pipes?: boolean;
 }
+
+const width = (m: Mapped, text: string): number => text.length + (m.pipes ? text.split('|').length - 1 : 0);
 
 let inRawTag = false; // inside <code>, <script>, ...: the text there is raw HTML
 
@@ -209,10 +214,10 @@ function part(parent: Mapped, line: number, index: number, text: string): Mapped
   for (const piece of text.split('\n')) {
     at += piece.length;
     const lineEnd = parent.text.indexOf('\n', at);
-    ends.push(parent.ends[line++] - ((lineEnd < 0 ? parent.text.length : lineEnd) - at));
+    ends.push(parent.ends[line++] - width(parent, parent.text.slice(at, lineEnd < 0 ? undefined : lineEnd)));
     at++;
   }
-  return { text, ends };
+  return { text, ends, pipes: parent.pipes };
 }
 
 // `text` found inside m.text, such as the words between a pair of **.
@@ -262,9 +267,11 @@ const RAW_TAG = /^<(\/?)(?:pre|code|kbd|script|style|textarea)[\s>]/i;
 const MARK_OPEN = /^<(?:b|i|u|mark)(?:\s[^>]*)?>$/i;
 const MARK_CLOSE = /^<\/(?:b|i|u|mark)\s*>$/i;
 
+const WRAPPERS = ['strong', 'looseStrong', 'em', 'del', 'link'];
+
 function mapToken(token: Token, m: Mapped): void {
   const lines = m.text.split('\n');
-  const start = m.ends[0] - lines[0].length;
+  const start = m.ends[0] - width(m, lines[0]);
   const end = m.ends[m.ends.length - 1];
   switch (token.type) {
     case 'list':
@@ -285,12 +292,13 @@ function mapToken(token: Token, m: Mapped): void {
       lines.forEach((line, k) => {
         let column = 0;
         for (const cell of (k === 0 ? table.header : table.rows[k - 2]) ?? []) {
-          const at = line.indexOf(cell.text, column);
+          const raw = cell.text.replace(/\|/g, '\\|');
+          const at = line.indexOf(raw, column);
           if (at < 0) {
             break;
           }
-          mapTokens(cell.tokens, part(m, k, lineStart + at, cell.text));
-          column = at + cell.text.length;
+          mapTokens(cell.tokens, { text: cell.text, ends: part(m, k, lineStart + at, raw).ends, pipes: true });
+          column = at + raw.length;
         }
         lineStart += line.length + 1;
       });
@@ -324,8 +332,12 @@ function mapToken(token: Token, m: Mapped): void {
         if (inner) {
           mapTokens(inline.tokens, inner);
         }
+        if (WRAPPERS.includes(token.type)) {
+          const note = `<!--w:${start},${end}-->`;
+          inline.tokens.unshift({ type: 'html', raw: note, text: note, block: false, pre: false });
+        }
       } else if (token.type === 'text' && !inRawTag) {
-        inline.text = `<!--t:${lines.map((line, k) => m.ends[k] - line.length).join(',')}-->${inline.text}`;
+        inline.text = `<!--t:${lines.map((line, k) => m.ends[k] - width(m, line)).join(',')}-->${inline.text}`;
       }
     }
   }
