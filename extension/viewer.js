@@ -367,6 +367,12 @@ async function openUrl(address) {
   const [url, anchor = ''] = address.split('#');
   const name = decodePath(new URL(url).pathname.split('/').pop() || url);
   const remote = isRemote(url);
+  // Chrome grants file:///* for this computer only, not for an address with a
+  // host (\\server\folder on Windows).
+  if (!remote && new URL(url).host) {
+    showEmpty('네트워크 폴더의 문서는 바로 열 수 없습니다. 크롬은 확장 프로그램이 네트워크 폴더를 직접 읽지 못하게 합니다. 「파일 열기」에서 이 파일을 고르면 열립니다');
+    return;
+  }
   const slow = remote && setTimeout(() => showEmpty(`${url} 을(를) 받는 중입니다`), 500);
   try {
     const text = remote ? await readRemote(url) : await readText(await readFileUrl(url));

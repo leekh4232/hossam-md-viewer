@@ -220,6 +220,13 @@ test('a file that cannot be read says so and leaves the open document watched', 
   await page.close();
 });
 
+test('a document in a network folder says how to open it', async () => {
+  const page = await chrome.open(`${chrome.base}viewer.html?file=${encodeURIComponent('file://server/share/a.md')}`);
+  await page.until(`document.getElementById('v-empty')?.hidden === false`);
+  assert.match(await page.evaluate(`document.getElementById('v-empty').textContent`), /네트워크 폴더의 문서는 바로 열 수 없습니다.*「파일 열기」/s);
+  await page.close();
+});
+
 test('a tab whose file record is gone says why it is empty', async () => {
   const page = await dropped('a.md', Buffer.from('# 가\n'));
   await page.evaluate(async () => (await import('./open-files.js')).clearOpenFiles());
