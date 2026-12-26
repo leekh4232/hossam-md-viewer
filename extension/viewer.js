@@ -550,9 +550,19 @@ function holdImages(html) {
   return template.content;
 }
 
+// The address of an image next to a local document. A drive letter would read
+// as a URL scheme, and a # or ? before the file extension belongs to a name
+// ("C# 자료/그림.png"); one after it ("그림.png?v=2") is left alone. The Markdown
+// renderer has already turned a backslash into %5C.
+function imageUrl(raw) {
+  if (/^file:/i.test(raw)) return new URL(raw, source.url);
+  const path = raw.replace(/^[a-z]:(?:[\\/]|%5C).*/i, (drive) => `file:///${drive.replace(/%5C/gi, '/')}`);
+  return new URL(path.replace(/[#?](?=.*\.[a-z])/gi, encodeURIComponent), source.url);
+}
+
 function cachedImage(raw) {
   try {
-    return imageCache.get(new URL(raw, source.url).href) ?? null;
+    return imageCache.get(imageUrl(raw).href) ?? null;
   } catch {
     return null;
   }
@@ -566,7 +576,7 @@ async function resolveImages() {
     const raw = img.dataset.src;
     let url;
     try {
-      url = new URL(raw, source.url);
+      url = imageUrl(raw);
     } catch {
       return;
     }
@@ -648,7 +658,7 @@ async function refreshChangedImages() {
   const urls = new Set();
   for (const img of doc.querySelectorAll('img[data-src]')) {
     try {
-      const url = new URL(img.dataset.src, source.url);
+      const url = imageUrl(img.dataset.src);
       if (url.protocol === 'file:' && imageCache.has(url.href)) urls.add(url.href);
     } catch {
       // not a URL
