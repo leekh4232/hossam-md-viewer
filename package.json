@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "pack": "node scripts/build.mjs && cd extension && zip -qr ../hossam-md-viewer.zip . -x '.*'",
-    "test": "node --test test/marks.test.mjs"
+    "test": "node --test \"test/*.test.mjs\""
   },
   "devDependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

@@ -1,71 +1,11 @@
-// Marks text in the real viewer page and compares the file's bytes. Needs
-// Chrome for Testing or Chromium, and opens no window:
-//   CHROME=<path to the browser> npm test
-// EXTENSION=<folder> tests another copy of the extension.
+// Marks text in the real viewer page and compares the file's bytes.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
-import { once } from 'node:events';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { launch } from './browser.mjs';
 
-const extension = resolve(process.env.EXTENSION ?? 'extension');
-let dir, browser, socket, base;
-let calls = 0;
-const waiting = new Map();
-
-function send(method, params = {}, sessionId) {
-  return new Promise((done, fail) => {
-    waiting.set(++calls, { done, fail });
-    socket.send(JSON.stringify({ id: calls, method, params, sessionId }));
-  });
-}
-
-async function until(what, check) {
-  for (let i = 0; i < 100; i++) {
-    const value = await check();
-    if (value) return value;
-    await sleep(100);
-  }
-  throw new Error(`timed out: ${what}`);
-}
-
-before(async () => {
-  assert.ok(process.env.CHROME, 'set CHROME to a Chrome for Testing or Chromium binary');
-  dir = await realpath(await mkdtemp(join(tmpdir(), 'md-viewer-test-')));
-  browser = spawn(
-    process.env.CHROME,
-    ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}/profile`, '--enable-unsafe-extension-debugging', '--no-first-run', '--use-mock-keychain', 'about:blank'],
-    { stdio: 'ignore' }
-  );
-  const [port, path] = await until('browser start', async () => {
-    const lines = (await readFile(`${dir}/profile/DevToolsActivePort`, 'utf8').catch(() => '')).split('\n');
-    return lines[1] && lines;
-  });
-  socket = new WebSocket(`ws://127.0.0.1:${port}${path}`);
-  await once(socket, 'open');
-  socket.addEventListener('message', ({ data }) => {
-    const { id, result, error } = JSON.parse(data);
-    const call = waiting.get(id);
-    waiting.delete(id);
-    if (error) call?.fail(new Error(error.message));
-    else call?.done(result);
-  });
-  const { id } = await send('Extensions.loadUnpacked', { path: extension });
-  base = `chrome-extension://${id}/`;
-});
-
-after(async () => {
-  socket?.close();
-  if (browser && browser.exitCode === null) {
-    browser.kill();
-    await once(browser, 'exit');
-  }
-  if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-});
+let chrome;
+before(async () => (chrome = await launch()));
+after(() => chrome?.close());
 
 // Runs in the page. The file picker hands out a file of the origin's private
 // file system: a real handle, with no permission prompt.
@@ -110,24 +50,15 @@ async function inPage({ name, bytes, fromUrl, find, button }, setup) {
 let files = 0;
 async function mark(bytes, { ext = 'md', fromUrl = false, find = 'target', button = '[data-tag=b]', setup } = {}) {
   const name = `file${++files}.${ext}`;
-  await writeFile(join(dir, name), bytes);
-  const query = fromUrl ? `?file=${encodeURIComponent(pathToFileURL(join(dir, name)))}` : '';
-  const { targetId } = await send('Target.createTarget', { url: `${base}viewer.html${query}` });
+  const page = fromUrl ? await chrome.view(await chrome.file(name, bytes)) : await chrome.open(`${chrome.base}viewer.html`);
   try {
-    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-    const evaluate = async (expression) => {
-      const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
-      if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
-      return result.value;
-    };
     // The page's script ends by showing the document or the empty page.
-    const shown = `document.title === ${JSON.stringify(name)} || document.getElementById('v-empty')?.hidden === false`;
-    await until('viewer page', () => evaluate(shown).catch(() => false)); // no context while it loads
+    if (!fromUrl) await page.until(`document.getElementById('v-empty')?.hidden === false`);
     const args = JSON.stringify({ name, bytes: [...bytes], fromUrl, find, button });
-    const result = await evaluate(`(${inPage})(${args}, ${setup})`);
+    const result = await page.evaluate(`(${inPage})(${args}, ${setup})`);
     return { before: Buffer.from(result.before), after: Buffer.from(result.after), toast: result.toast };
   } finally {
-    await send('Target.closeTarget', { targetId });
+    await page.close();
   }
 }
 
