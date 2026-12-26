@@ -469,7 +469,8 @@ function notebookMeta(nb) {
 }
 
 function markdownMeta(text) {
-  const chars = text.replace(/\s/g, '').length;
+  // The emphasis tags the viewer writes into the file are not text.
+  const chars = text.replace(/<\/?(?:b|i|u|mark)(?:\s[^>]*)?>|\s/gi, '').length;
   return [
     ['글자', chars.toLocaleString('ko-KR')],
     ['읽는 시간', `약 ${Math.max(1, Math.round(chars / 500))}분`],
@@ -1138,9 +1139,9 @@ async function exportPdf(password = '') {
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     const base = fill(settings.outputFileName || '{name}', { name: title, date: localDate() }).trim() || title;
     const filename = `${base}.pdf`.replace(/[\\/:*?"<>|]/g, '_');
-    await chrome.downloads.download({ url, filename, conflictAction: 'uniquify', saveAs: settings.saveAs });
+    const id = await chrome.downloads.download({ url, filename, conflictAction: 'uniquify', saveAs: settings.saveAs });
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    toast(`${filename} 을(를) 다운로드 폴더에 저장했습니다${password ? ' (비밀번호 걸림)' : ''}`);
+    toast(`${(await savedName(id)) || filename} 을(를) 다운로드 폴더에 저장했습니다${password ? ' (비밀번호 걸림)' : ''}`);
   } catch (error) {
     const message = String(error?.message ?? error);
     if (/already attached|Another debugger/i.test(message)) {
@@ -1151,6 +1152,16 @@ async function exportPdf(password = '') {
   } finally {
     restore();
     $('v-busy').hidden = true;
+  }
+}
+
+// The name Chrome gave the download, which differs from the asked one when
+// that file exists ("travel (1).pdf"). It is empty until Chrome has settled it.
+async function savedName(id) {
+  for (;;) {
+    const [item] = await chrome.downloads.search({ id });
+    if (!item || item.filename || item.state !== 'in_progress') return item?.filename.split(/[\\/]/).pop();
+    await new Promise((r) => setTimeout(r, 50));
   }
 }
 

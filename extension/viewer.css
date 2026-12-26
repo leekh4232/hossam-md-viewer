@@ -88,13 +88,14 @@
   --np-paper: #0a0a0a;
 }
 
-/* ---- Named themes: chrome colours, then the document on top of the base ---- */
+/* ---- Named themes: chrome colours, then the document on top of the base.
+   The dark ones carry data-page-theme to weigh as much as the base above. ---- */
 :root[data-viewer-theme="vscode-light"] {
   --v-bg: #ffffff; --v-panel: #f3f3f3; --v-surface: #ffffff; --v-muted: #e8e8e8;
   --v-line: #e5e5e5; --v-input: #cecece; --v-ink: #3b3b3b; --v-sub: #616161; --v-faint: #8b8b8b;
   --v-hover: #e8e8e8; --v-active: #e4e6f1; --v-primary: #007acc; --v-primary-ink: #ffffff; --v-ring: #0090f1;
 }
-:root[data-viewer-theme="vscode-dark"] {
+:root[data-page-theme="indigo"][data-viewer-theme="vscode-dark"] {
   --v-bg: #1e1e1e; --v-panel: #252526; --v-surface: #252526; --v-muted: #2d2d2d;
   --v-line: #333333; --v-input: #3c3c3c; --v-ink: #cccccc; --v-sub: #9d9d9d; --v-faint: #8b8b8b;
   --v-hover: #2a2d2e; --v-active: #37373d; --v-primary: #0e639c; --v-primary-ink: #ffffff; --v-ring: #007fd4;
@@ -106,14 +107,14 @@
   --v-line: #d1d9e0; --v-input: #d1d9e0; --v-ink: #1f2328; --v-sub: #59636e; --v-faint: #818b98;
   --v-hover: #eff2f5; --v-active: #e6eaef; --v-primary: #1f883d; --v-primary-ink: #ffffff; --v-ring: #0969da;
 }
-:root[data-viewer-theme="github-dark"] {
+:root[data-page-theme="indigo"][data-viewer-theme="github-dark"] {
   --v-bg: #0d1117; --v-panel: #151b23; --v-surface: #151b23; --v-muted: #212830;
   --v-line: #3d444d; --v-input: #3d444d; --v-ink: #f0f6fc; --v-sub: #9198a1; --v-faint: #7d8590;
   --v-hover: #212830; --v-active: #262c36; --v-primary: #238636; --v-primary-ink: #ffffff; --v-ring: #4493f8;
   --np-paper: #0d1117; --indigo-ink: #f0f6fc; --np-ink: #f0f6fc; --indigo-sub: #9198a1; --indigo-soft: #151b23;
   --indigo-line: #3d444d; --indigo-chip-line: #3d444d; --indigo-accent: #4493f8; --np-accent: #4493f8; --np-line: #3d444d;
 }
-:root[data-viewer-theme="dracula"] {
+:root[data-page-theme="indigo"][data-viewer-theme="dracula"] {
   --v-bg: #282a36; --v-panel: #21222c; --v-surface: #343746; --v-muted: #343746;
   --v-line: #191a21; --v-input: #44475a; --v-ink: #f8f8f2; --v-sub: #c0c2d1; --v-faint: #8b8fa8;
   --v-hover: #343746; --v-active: #44475a; --v-primary: #bd93f9; --v-primary-ink: #282a36; --v-ring: #bd93f9;
@@ -121,14 +122,14 @@
   --np-paper: #282a36; --indigo-ink: #f8f8f2; --np-ink: #f8f8f2; --indigo-sub: #c0c2d1; --indigo-soft: #343746;
   --indigo-line: #44475a; --indigo-chip-line: #44475a; --indigo-accent: #bd93f9; --np-accent: #bd93f9; --np-line: #44475a;
 }
-:root[data-viewer-theme="one-dark"] {
+:root[data-page-theme="indigo"][data-viewer-theme="one-dark"] {
   --v-bg: #282c34; --v-panel: #21252b; --v-surface: #2c313a; --v-muted: #2c313a;
   --v-line: #181a1f; --v-input: #3e4451; --v-ink: #d7dae0; --v-sub: #9da5b4; --v-faint: #7f848e;
   --v-hover: #2c313a; --v-active: #323842; --v-primary: #4d78cc; --v-primary-ink: #ffffff; --v-ring: #528bff;
   --np-paper: #282c34; --indigo-ink: #d7dae0; --np-ink: #d7dae0; --indigo-sub: #9da5b4; --indigo-soft: #2c313a;
   --indigo-line: #3e4451; --indigo-chip-line: #3e4451; --indigo-accent: #61afef; --np-accent: #61afef; --np-line: #3e4451;
 }
-:root[data-viewer-theme="nord"] {
+:root[data-page-theme="indigo"][data-viewer-theme="nord"] {
   --v-bg: #2e3440; --v-panel: #292e39; --v-surface: #3b4252; --v-muted: #3b4252;
   --v-line: #3b4252; --v-input: #4c566a; --v-ink: #eceff4; --v-sub: #b8c0cf; --v-faint: #8892a6;
   --v-hover: #3b4252; --v-active: #434c5e; --v-primary: #88c0d0; --v-primary-ink: #2e3440; --v-ring: #88c0d0;
@@ -1181,6 +1182,36 @@ body:not(.v-right-open) #v-right {
   .v-seg span,
   #v-theme-name,
   #v-style-name {
+    display: none;
+  }
+}
+/* The header takes two rows before its buttons run off the right edge. */
+@media screen and (max-width: 960px) {
+  :root {
+    --v-top: 80px;
+  }
+  #v-toolbar {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 8px;
+  }
+  .v-bar-left {
+    flex: 1 0 100%;
+  }
+  .v-bar-right {
+    margin-left: auto;
+  }
+  .v-bar-right .v-menu {
+    left: 0;
+    right: auto;
+  }
+  #v-toggle-right {
+    display: none;
+  }
+}
+@media screen and (max-width: 600px) {
+  .v-caret,
+  #v-pdf span {
     display: none;
   }
 }

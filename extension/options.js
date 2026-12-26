@@ -129,13 +129,20 @@ document.getElementById('reset').addEventListener('click', async () => {
   flashSaved();
 });
 
-// The current section in the side navigation follows the scroll position.
+// The current section in the side navigation follows the scroll position. The
+// last sections cannot reach the top, so at the end of the page the one picked
+// in the navigation counts, or else the last.
 function markNav() {
-  let current = SCHEMA[0].id;
-  for (const s of SCHEMA) if (document.getElementById(s.id).getBoundingClientRect().top < 120) current = s.id;
-  nav.querySelectorAll('a').forEach((a) => a.classList.toggle('is-current', a.dataset.id === current));
+  const top = (s) => document.getElementById(s.id).getBoundingClientRect().top;
+  let current = SCHEMA.findLast((s) => top(s) < 120) ?? SCHEMA[0];
+  if (scrollY + innerHeight >= document.documentElement.scrollHeight - 1) {
+    const picked = SCHEMA.find((s) => `#${s.id}` === location.hash && top(s) >= 120);
+    current = picked ?? (scrollY > 0 ? SCHEMA.at(-1) : current);
+  }
+  nav.querySelectorAll('a').forEach((a) => a.classList.toggle('is-current', a.dataset.id === current.id));
 }
 window.addEventListener('scroll', markNav, { passive: true });
+window.addEventListener('hashchange', markNav);
 
 render();
 markNav();
