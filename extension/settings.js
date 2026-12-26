@@ -191,3 +191,15 @@ export function splitTags(text) {
     .map((t) => t.trim())
     .filter(Boolean);
 }
+
+// A name or path from an address. A stray "%" ("100%.md") and escapes in
+// another encoding than UTF-8 stay as they are written.
+export function decodePath(text) {
+  return text.replace(/(?:%[\da-f]{2})+/gi, (escapes) => {
+    try {
+      return decodeURIComponent(escapes);
+    } catch {
+      return escapes;
+    }
+  });
+}

@@ -1,20 +1,34 @@
 // Opens .ipynb / .md files in the viewer page and prints the viewer to PDF.
 import { clearOpenFiles } from './open-files.js';
-import { DEFAULTS, WEB_ACCESS } from './settings.js';
+import { DEFAULTS, WEB_ACCESS, decodePath } from './settings.js';
 
 const VIEWER = chrome.runtime.getURL('viewer.html');
 const SOURCE = /\.(ipynb|md|markdown)$/i;
 
 // A file:// URL of a notebook or Markdown file is sent to the viewer before
 // Chrome shows it as plain text (.md) or downloads it (.ipynb).
-chrome.webNavigation.onBeforeNavigate.addListener(
-  async ({ tabId, frameId, url }) => {
-    if (frameId !== 0) return;
-    const path = new URL(url).pathname;
-    if (SOURCE.test(decodeURIComponent(path))) await openViewer(tabId, url);
-  },
-  { url: [{ schemes: ['file'] }] }
-);
+const FILES = { url: [{ schemes: ['file'] }] };
+const held = new Set(); // tabs that go from the viewer to the very text it shows
+chrome.webNavigation.onBeforeNavigate.addListener(async ({ tabId, frameId, url }) => {
+  if (frameId !== 0 || !isSource(url)) return;
+  if (!/\.ipynb$/i.test(new URL(url).pathname) && (await isShown(tabId, url))) held.add(tabId);
+  else await openViewer(tabId, url);
+}, FILES);
+// Such a tab mostly goes back, to text Chrome had shown before this script was
+// awake; the viewer opening once more would trap it there. Whether it was Back
+// is known only now.
+chrome.webNavigation.onCommitted.addListener(async ({ tabId, frameId, url, transitionQualifiers }) => {
+  if (frameId === 0 && held.delete(tabId) && !transitionQualifiers.includes('forward_back')) await openViewer(tabId, url);
+}, FILES);
+
+function isSource(url) {
+  return SOURCE.test(decodePath(new URL(url).pathname));
+}
+
+async function isShown(tabId, url) {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  return tab?.url === viewerUrl(url);
+}
 
 // Web addresses (http/https) need the optional host permission the user
 // grants from the popup or the options page. While it is granted, a content
@@ -33,7 +47,8 @@ async function syncWebScript() {
         js: ['web-source.js'],
         // The path of a match pattern may or may not include the query, so
         // both forms are listed; web-source.js checks the path again.
-        matches: ['md', 'markdown', 'ipynb'].flatMap((ext) => [`*://*/*.${ext}`, `*://*/*.${ext}?*`]),
+        // Patterns tell capitals apart.
+        matches: ['md', 'markdown', 'ipynb', 'MD', 'MARKDOWN', 'IPYNB'].flatMap((ext) => [`*://*/*.${ext}`, `*://*/*.${ext}?*`]),
         runAt: 'document_start',
       },
     ]);
@@ -65,11 +80,15 @@ chrome.runtime.onConnect.addListener((port) => {
   });
 });
 
+function viewerUrl(url) {
+  return `${VIEWER}?file=${encodeURIComponent(url)}`;
+}
+
 // Shows a file:// or web document in the viewer, unless "파일 자동으로 열기"
 // is off (it covers both).
 async function openViewer(tabId, url) {
   const { autoOpen } = await chrome.storage.local.get({ autoOpen: DEFAULTS.autoOpen });
-  if (autoOpen) chrome.tabs.update(tabId, { url: `${VIEWER}?file=${encodeURIComponent(url)}` });
+  if (autoOpen) chrome.tabs.update(tabId, { url: viewerUrl(url) });
 }
 
 // Page.printToPDF through the debugger: a real PDF with selectable text and

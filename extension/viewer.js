@@ -4,7 +4,7 @@
 import { renderMarkdown, renderNotebook } from './vendor/render.js';
 import { sanitizeHtml } from './vendor/sanitize.js';
 import { getOpenFile, putOpenFile } from './open-files.js';
-import { DEFAULTS, PAPER_SIZES, loadSettings, saveSettings, splitTags } from './settings.js';
+import { DEFAULTS, PAPER_SIZES, decodePath, loadSettings, saveSettings, splitTags } from './settings.js';
 import { THEMES, CODE_VARS, DOC_STYLES, themeById, styleById } from './themes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -309,15 +309,37 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // ---------- loading ----------
 
 // file:// URLs are read with XHR: fetch() does not support the file scheme.
-function readFileUrl(url, type = 'text') {
+function readFileUrl(url) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('GET', url);
-    xhr.responseType = type;
+    xhr.responseType = 'blob';
     xhr.onload = () => (xhr.status === 0 || xhr.status === 200 ? resolve(xhr.response) : reject(new Error(`HTTP ${xhr.status}`)));
     xhr.onerror = () => reject(new Error('읽을 수 없음'));
     xhr.send();
   });
+}
+
+// The text of a file or response: UTF-8, else the encoding the server names,
+// else CP949 (the "euc-kr" of the web), which older Korean programs save in.
+async function readText(blob, charset = '') {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const decode = (label) => {
+    try {
+      return new TextDecoder(label, { fatal: true }).decode(bytes);
+    } catch {
+      return null; // other bytes than this encoding has, or no such encoding
+    }
+  };
+  const mark = bytes[0] << 8 | bytes[1];
+  if (mark === 0xfffe || mark === 0xfeff) return new TextDecoder(mark === 0xfffe ? 'utf-16le' : 'utf-16be').decode(bytes);
+  const text = decode('utf-8');
+  if (text !== null) return text;
+  // UTF-8 with a few bad bytes keeps its other letters.
+  const loose = new TextDecoder().decode(bytes);
+  const count = (pattern) => loose.match(pattern)?.length ?? 0;
+  if (count(/[^\0-\x7f\ufffd]/g) > count(/\ufffd/g)) return loose;
+  return (charset && decode(charset)) || decode('euc-kr') || loose;
 }
 
 // A document on a web server (http/https). It is read once and not watched,
@@ -328,28 +350,40 @@ function isRemote(url) {
 
 // 'no-cache' asks the server again on every open, so a reload shows the
 // current text rather than a cached copy.
+const REMOTE_SECONDS = 60;
 async function readRemote(url) {
-  const response = await fetch(url, { cache: 'no-cache' });
+  const response = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(REMOTE_SECONDS * 1000) });
   if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
-  return response.text();
+  const charset = /charset=["']?([^\s;"']+)/i.exec(response.headers.get('content-type') ?? '')?.[1];
+  return readText(await response.blob(), charset);
 }
 
 function kindOf(name) {
   return /\.ipynb$/i.test(name) ? 'ipynb' : 'md';
 }
 
-async function openUrl(url) {
-  const name = decodeURIComponent(new URL(url).pathname.split('/').pop() || url);
+// The address may end in the heading to show ("글.md#제목").
+async function openUrl(address) {
+  const [url, anchor = ''] = address.split('#');
+  const name = decodePath(new URL(url).pathname.split('/').pop() || url);
   const remote = isRemote(url);
+  const slow = remote && setTimeout(() => showEmpty(`${url} 을(를) 받는 중입니다`), 500);
   try {
-    const text = remote ? await readRemote(url) : await readFileUrl(url);
-    show({ name, kind: kindOf(name), url, text }, true);
+    const text = remote ? await readRemote(url) : await readText(await readFileUrl(url));
+    clearTimeout(slow);
+    show({ name, kind: kindOf(name), url, text }, true, anchor);
     startPolling();
   } catch (error) {
+    clearTimeout(slow);
     if (remote) {
       // fetch() rejects with a TypeError when the server cannot be reached or
       // does not allow the request (CORS); an HTTP error carries its status.
-      const reason = error instanceof TypeError ? '서버에 연결하지 못했거나 서버가 이 확장의 읽기를 허용하지 않았습니다' : error.message;
+      const reason =
+        error.name === 'TimeoutError'
+          ? `서버가 ${REMOTE_SECONDS}초 안에 답을 끝내지 않았습니다`
+          : error instanceof TypeError
+            ? '서버에 연결하지 못했거나 서버가 이 확장의 읽기를 허용하지 않았습니다'
+            : error.message;
       showEmpty(`${url} 을(를) 읽지 못했습니다. ${reason}`);
       return;
     }
@@ -366,15 +400,19 @@ async function openUrl(url) {
 // when it changes (watchDropped).
 async function openLocalFile(file, handle = null) {
   const key = crypto.randomUUID();
-  await showLocalFile(file, handle, key);
+  try {
+    await showLocalFile(file, handle, key);
+  } catch {
+    toast(`${file.name} 파일을 읽지 못했습니다. 옮기거나 지운 파일이 아닌지, 다른 프로그램이 쓰고 있지 않은지 확인해 주세요`, true);
+    return;
+  }
   // The history entry survives a reload. The address loses its ?file=, or a
   // reload would bring back the document that was open before this one.
   history.replaceState({ key }, '', 'viewer.html');
 }
 
 async function showLocalFile(file, handle, key) {
-  stopPolling();
-  const text = await file.text();
+  const text = await readText(file);
   show({ name: file.name, kind: kindOf(file.name), text, handle, key, stamp: `${file.lastModified}:${file.size}` }, true);
   startPolling();
 }
@@ -383,7 +421,7 @@ async function showLocalFile(file, handle, key) {
 // back on a reload, so the saved text is shown until the user reconnects.
 async function reopenLocalFile(key) {
   const saved = await getOpenFile(key).catch(() => null);
-  if (!saved) return showEmpty();
+  if (!saved) return showEmpty('이 탭에서 보던 파일의 기록이 없습니다. 기록은 브라우저를 다시 시작하면 지워지니 파일을 다시 열어 주세요');
   const { handle, name, text } = saved;
   show({ name, kind: kindOf(name), text, handle, key, detached: Boolean(handle) }, true);
 }
@@ -411,9 +449,12 @@ function showEmpty(hint = '') {
 
 // ---------- rendering ----------
 
-function show(next, restoreScroll) {
+// `anchor` is the heading to show, unless the page is only loaded again.
+function show(next, restoreScroll, anchor = '') {
   closeMarker();
-  const sameFile = Boolean(source && ((next.url && source.url === next.url) || (next.handle && source.handle === next.handle)));
+  const sameFile = Boolean(source && (next.url ? source.url === next.url : source.key === next.key));
+  const foldedIds = sameFile ? [...folded].map((i) => headings[i].id) : [];
+  unfinished = null;
   const scroll = sameFile ? viewer.scrollTop : restoreScroll ? savedScroll(next.url ?? next.key) : 0;
   source = next;
   if (next.key) void putOpenFile(next.key, { handle: next.handle, name: next.name, text: next.text }).catch(() => {});
@@ -456,12 +497,29 @@ function show(next, restoreScroll) {
 
   fixLinks();
   fitTables();
-  buildToc();
+  buildToc(foldedIds);
   buildBookmarks();
-  viewer.scrollTop = scroll;
+  const target = anchor && performance.getEntriesByType('navigation')[0]?.type === 'navigate' ? findAnchor(anchor) : null;
+  const place = () => (target ? scrollToElement(target) : (viewer.scrollTop = scroll));
+  place();
   onScroll();
   refreshMinimap();
-  void resolveImages().then(refreshMinimap);
+  // The images push the text down as they come in.
+  const before = gestures;
+  void resolveImages()
+    .then(() => {
+      refreshMinimap();
+      return imagesLoaded(10_000);
+    })
+    .then(() => {
+      if (source === next && gestures === before) place();
+    });
+}
+
+// Counts what the reader does, to leave the position alone once they move.
+let gestures = 0;
+for (const type of ['wheel', 'pointerdown', 'touchstart', 'keydown']) {
+  window.addEventListener(type, () => gestures++, { capture: true, passive: true });
 }
 
 function parseNotebook(text) {
@@ -497,18 +555,33 @@ function markdownMeta(text) {
   ];
 }
 
+function slug(text) {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/\s/g, '-');
+}
+
+// What a "#..." link points to: an id or <a name>, else the heading whose id
+// differs only in capitals, signs or repeated hyphens.
+function findAnchor(hash) {
+  const id = decodePath(hash);
+  const loose = (text) => slug(text).replace(/-+/g, '-');
+  return (
+    doc.querySelector(`[id="${CSS.escape(id)}"], a[name="${CSS.escape(id)}"]`) ??
+    [...doc.querySelectorAll('[id]')].find((el) => loose(el.id) === loose(id)) ??
+    (id === '' || id === 'top' ? doc : null)
+  );
+}
+
 // Headings get GitHub-style ids so in-document links (#제목) work; links to
 // other .ipynb / .md files open in the viewer.
 function fixLinks() {
   const used = new Map();
   doc.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
     if (h.id) return;
-    const base =
-      h.textContent
-        .trim()
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-        .replace(/\s+/g, '-') || 'section';
+    const base = slug(h.textContent) || 'section';
     const n = used.get(base) ?? 0;
     used.set(base, n + 1);
     h.id = n ? `${base}-${n}` : base;
@@ -525,7 +598,7 @@ function fixLinks() {
     try {
       const url = resolveUrl(href);
       if (url.protocol === 'file:' && /\.(ipynb|md|markdown)$/i.test(url.pathname)) {
-        a.href = `viewer.html?file=${encodeURIComponent(url.href.split('#')[0])}`;
+        a.href = `viewer.html?file=${encodeURIComponent(url.href)}`;
       } else {
         a.href = url.href;
       }
@@ -535,14 +608,22 @@ function fixLinks() {
   });
 }
 
-doc.addEventListener('click', (event) => {
-  const a = event.target.closest?.('a[href^="#"]');
+function followLink(event) {
+  const a = event.target.closest?.('a[href]');
   if (!a) return;
-  event.preventDefault();
-  const id = decodeURIComponent(a.getAttribute('href').slice(1));
-  const target = document.getElementById(id) ?? document.getElementById(id.toLowerCase());
-  if (target && doc.contains(target)) scrollToElement(target);
-});
+  const href = a.getAttribute('href');
+  if (href.startsWith('#')) {
+    event.preventDefault();
+    const target = findAnchor(href.slice(1));
+    if (target) scrollToElement(target);
+  } else if (!source.url && !/^[a-z][a-z\d+.-]+:/i.test(href)) {
+    // Chrome does not tell where a dropped or picked file is.
+    event.preventDefault();
+    toast('끌어다 놓거나 골라서 연 문서에서는 옆에 있는 파일의 위치를 알 수 없어 링크를 열 수 없습니다. 링크한 파일을 직접 열어 주세요', true);
+  }
+}
+doc.addEventListener('click', followLink);
+doc.addEventListener('auxclick', followLink); // the middle button
 
 // Parsed in a <template> so relative image paths are not requested from the
 // extension's own folder; they wait in data-src until resolveImages. Every
@@ -572,16 +653,17 @@ function holdImages(html) {
 
 // The address an image or link in the document names. In a local path a drive
 // letter would read as a URL scheme, and a # or ? belongs to a name
-// ("C# 자료/그림.png") unless it follows a file extension ("글.md#제목",
-// "그림.png?v=2"). A % that starts no UTF-8 escape is a plain one ("100%DB").
+// ("C# 자료/그림.png", "a.b#c.svg") unless it follows the extension of a
+// document or an image ("글.md#제목", "그림.png?v=2"). A % that starts no UTF-8 escape is a plain one ("100%DB").
 // The Markdown renderer has already turned a backslash into %5C.
 const PERCENT = /(%[0-7][\da-f]|%[cd][\da-f]%[89ab][\da-f]|%e[\da-f](?:%[89ab][\da-f]){2}|%f[0-7](?:%[89ab][\da-f]){3})|%/gi;
+const NAME_SIGN = /(?<!\.(?:md|markdown|ipynb|html?|pdf|txt|csv|png|jpe?g|jfif|gif|svg|webp|avif|bmp|ico)(?:[#?].*)?)[#?](?=.*\.[a-z])/gi;
 function resolveUrl(raw) {
   if (isRemote(source.url) || /^[a-z][a-z\d+.-]+:/i.test(raw)) return new URL(raw, source.url);
   const path = raw
     .replace(/^[a-z]:(?:[\\/]|%5C).*/i, (drive) => `file:///${drive.replace(/%5C/gi, '/')}`)
     .replace(PERCENT, (whole, escape) => escape ?? '%25')
-    .replace(/(?<!\.[a-z]\w*)[#?](?=.*\.[a-z])/gi, encodeURIComponent);
+    .replace(NAME_SIGN, encodeURIComponent);
   return new URL(path, source.url);
 }
 
@@ -608,7 +690,7 @@ async function resolveImages() {
     if (url.protocol !== 'file:') return;
     try {
       if (!imageCache.has(url.href)) {
-        const blob = await readFileUrl(url.href, 'blob');
+        const blob = await readFileUrl(url.href);
         imageCache.set(url.href, URL.createObjectURL(blob));
         imageSigs.set(url.href, await blobSignature(blob));
       }
@@ -621,12 +703,12 @@ async function resolveImages() {
   await Promise.all(jobs);
 }
 
-// Waits until every image is in or has failed, for `limit` ms at most.
+// Waits until every image is in or has failed, for `limit` ms at most. One
+// that loads only when it comes into view is not waited for.
 function imagesLoaded(limit) {
-  const jobs = [...doc.querySelectorAll('img')].map((img) => {
-    img.loading = 'eager';
-    return img.complete || new Promise((r) => (img.onload = img.onerror = r));
-  });
+  const jobs = [...doc.querySelectorAll('img:not([loading="lazy"])')].map(
+    (img) => img.complete || new Promise((r) => ['load', 'error'].forEach((type) => img.addEventListener(type, r, { once: true })))
+  );
   return Promise.race([Promise.all(jobs), sleep(limit)]);
 }
 
@@ -658,12 +740,33 @@ function stopPolling() {
   clearInterval(poll);
 }
 
-async function checkOnce() {
-  if (checking || !watching() || document.hidden) return;
+// Text that looks like a file emptied or cut while a program saves it. It is
+// drawn only when the next check finds it unchanged.
+let unfinished = null;
+function looksUnfinished(text) {
+  if (source.kind === 'md') return !text.trim();
+  try {
+    JSON.parse(text);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+// now: look once even when nothing is watched, and draw whatever is there.
+async function checkOnce({ now = false } = {}) {
+  if (checking || !(now || watching()) || document.hidden) return;
   checking = true;
+  const checked = source;
   try {
     const text = await readChanged();
+    if (source !== checked) return; // another file was opened meanwhile
     if (text !== null && text !== source.text) {
+      if (!now && text !== unfinished && looksUnfinished(text)) {
+        unfinished = text;
+        source.stamp = ''; // read it again even if it does not change
+        return;
+      }
       show({ ...source, text }, false);
       flashLive();
     } else if (source.url && settings.watchImages && (await refreshChangedImages())) {
@@ -678,29 +781,30 @@ async function checkOnce() {
 
 // The file's text when it may have changed, else null.
 async function readChanged() {
-  if (source.url) return readFileUrl(source.url);
+  if (source.url) return readText(await readFileUrl(source.url));
   const file = await source.handle.getFile();
   const stamp = `${file.lastModified}:${file.size}`;
   if (stamp === source.stamp) return null;
   source.stamp = stamp;
-  return file.text();
+  return readText(file);
 }
 
-// Reads the linked images again; a changed one gets a new blob URL in the
-// document and the minimap. Returns whether any changed.
+// Reads the linked images again; a changed or new one gets a new blob URL in
+// the document and the minimap. Returns whether any changed.
 async function refreshChangedImages() {
   const urls = new Set();
   for (const img of doc.querySelectorAll('img[data-src]')) {
     try {
       const url = resolveUrl(img.dataset.src);
-      if (url.protocol === 'file:' && imageCache.has(url.href)) urls.add(url.href);
+      if (url.protocol === 'file:') urls.add(url.href);
     } catch {
       // not a URL
     }
   }
   let changed = false;
+  let added = false; // made after the document was opened
   for (const href of urls) {
-    const blob = await readFileUrl(href, 'blob').catch(() => null);
+    const blob = await readFileUrl(href).catch(() => null);
     if (!blob) continue;
     const sig = await blobSignature(blob, imageSigs.get(href));
     if (sig === imageSigs.get(href)) continue;
@@ -708,9 +812,17 @@ async function refreshChangedImages() {
     const next = URL.createObjectURL(blob);
     imageCache.set(href, next);
     imageSigs.set(href, sig);
+    changed = true;
+    if (!old) {
+      added = true;
+      continue;
+    }
     document.querySelectorAll(`img[src="${old}"]`).forEach((img) => (img.src = next));
     URL.revokeObjectURL(old);
-    changed = true;
+  }
+  if (added) {
+    await resolveImages();
+    refreshMinimap();
   }
   return changed;
 }
@@ -749,12 +861,14 @@ const CHEVRON = '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
 let parents = []; // index of each heading's parent heading, -1 at the top
 const folded = new Set(); // headings whose children are hidden
 
-function buildToc() {
+// foldedIds: the headings to show folded, by id.
+function buildToc(foldedIds = []) {
   toc.textContent = '';
   current = -1;
-  folded.clear();
   const levels = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].slice(0, settings.tocDepth).join(', ');
   headings = source ? [...doc.querySelectorAll(levels)].filter((h) => h.textContent.trim()) : [];
+  folded.clear();
+  headings.forEach((h, i) => foldedIds.includes(h.id) && folded.add(i));
   const minLevel = headings.reduce((m, h) => Math.min(m, Number(h.tagName[1])), 6);
   const stack = [];
   parents = headings.map((h) => {
@@ -778,7 +892,7 @@ function buildToc() {
     if (hasChildren) {
       twist.innerHTML = CHEVRON;
       twist.title = '접기/펴기';
-      twist.setAttribute('aria-expanded', 'true');
+      twist.setAttribute('aria-expanded', String(!folded.has(i)));
       twist.addEventListener('click', (event) => {
         event.stopPropagation();
         if (folded.has(i)) folded.delete(i);
@@ -843,6 +957,7 @@ filter.addEventListener('keydown', (event) => {
 function scrollToElement(el) {
   const top = el.getBoundingClientRect().top - viewer.getBoundingClientRect().top + viewer.scrollTop;
   viewer.scrollTo({ top: Math.max(0, top - 16), behavior: 'instant' });
+  if (el === doc) return;
   el.classList.remove('v-flash-target');
   void el.offsetWidth;
   el.classList.add('v-flash-target');
@@ -1062,13 +1177,16 @@ viewer.addEventListener('scroll', () => {
   });
 });
 let resizeTimer = 0;
-new ResizeObserver(() => {
+const resized = new ResizeObserver(() => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
     fitTables();
     refreshMinimap();
+    if (picked) openMarker(); // follows its text
   }, 120);
-}).observe(viewer);
+});
+resized.observe(viewer);
+resized.observe(doc); // a <details> opened, images in, another font size
 
 // ---------- PDF ----------
 
@@ -1162,6 +1280,7 @@ async function exportPdf(password = '') {
     // Two frames for the new look; a tab in the background gets none.
     await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), sleep(300)]);
     await resolveImages();
+    doc.querySelectorAll('img').forEach((img) => (img.loading = 'eager'));
     await imagesLoaded(10_000);
     const page = pageSetup();
     const vars = { file: escapeHtml(title), date: localDate(), page: '<span class="pageNumber"></span>', total: '<span class="totalPages"></span>' };
@@ -1611,13 +1730,17 @@ async function sourceHandle() {
   }
   const text = await readExact(handle);
   if (text === null) return null;
-  if (handle.name !== source.name || text.replace(/^\ufeff/, '') !== source.text) {
+  if (plainName(handle.name) !== plainName(source.name) || text.replace(/^\ufeff/, '') !== source.text) {
     toast(`지금 보고 있는 ${source.name} 파일이 아닙니다. 같은 파일을 골라 주세요`, true);
     return null;
   }
   source.handle = handle;
   return handle;
 }
+
+// A link may spell the name with other capitals, or with Hangul composed where
+// the disk has it in parts.
+const plainName = (name) => name.normalize('NFC').toLowerCase();
 
 // Writes the file's new text. False when it was not written.
 async function writeSource(text) {
@@ -1649,7 +1772,7 @@ async function writeSource(text) {
     if (!same) {
       await out?.abort();
       toast('파일이 그사이 바뀌었습니다. 다시 그린 뒤에 강조해 주세요', true);
-      void checkOnce();
+      void checkOnce({ now: true });
       return false;
     }
     await out.close();
