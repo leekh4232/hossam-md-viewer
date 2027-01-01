@@ -20,11 +20,13 @@ marked.setOptions({
 
 // Fenced blocks get the same highlight.js markup as notebook code cells, so the
 // code theme colours them. An unknown or missing language is only escaped.
+// A mermaid block is wrapped, for the viewer to draw the diagram in its place.
 marked.use({
   renderer: {
     code(code: string, infostring: string | undefined): string {
       const language = (infostring ?? '').trim().split(/\s+/)[0].toLowerCase();
-      return `<pre class="hljs"><code>${highlightCode(code.replace(/\n$/, ''), language)}</code></pre>\n`;
+      const block = `<pre class="hljs"><code>${highlightCode(code.replace(/\n$/, ''), language)}</code></pre>`;
+      return language === 'mermaid' ? `<div class="v-diagram">${block}</div>\n` : `${block}\n`;
     },
   },
 });
@@ -93,7 +95,12 @@ export interface RenderOptions {
   breakBeforeTags?: string[];
   // Markdown cells say where their text sits in the cell source (parseMapped).
   sourceMap?: boolean;
+  hide?: Hide;
 }
+
+// Covers what Markdown must not read, such as formulas, with text of the same
+// length and lines, so the source map still holds (MathText in math.js).
+type Hide = (text: string) => string;
 
 export function renderNotebook(nb: Notebook, options: RenderOptions = {}): string {
   const language =
@@ -127,8 +134,9 @@ function hasAnyTag(cell: Cell, tags: string[] | undefined): boolean {
 // can open the file there. The PDF leaves them out.
 // With sourceMap (the viewer), the text carries its offsets in the file so a
 // selection can be marked up in the source (parseMapped).
-export function renderMarkdown(source: string, options: { sourceLines?: boolean; sourceMap?: boolean } = {}): string {
-  const text = stripFrontMatter(source, options.sourceLines || options.sourceMap);
+export function renderMarkdown(source: string, options: { sourceLines?: boolean; sourceMap?: boolean; hide?: Hide } = {}): string {
+  const shown = stripFrontMatter(source, options.sourceLines || options.sourceMap);
+  const text = options.hide?.(shown) ?? shown;
   const html = options.sourceMap
     ? parseMapped(text, lineEnds(source))
     : options.sourceLines
@@ -464,7 +472,8 @@ function renderCell(cell: Cell, index: number, language: string, options: Render
 // With sourceMap the cell also carries its index in the notebook (data-cell).
 function renderMarkdownCell(cell: MarkdownCell, index: number, options: RenderOptions, cls: string): string {
   const source = joinSource(cell.source);
-  let html = options.sourceMap ? parseMapped(source, lineEnds(source)) : (marked.parse(source) as string);
+  const text = options.hide?.(source) ?? source;
+  let html = options.sourceMap ? parseMapped(text, lineEnds(source)) : (marked.parse(text) as string);
   if (cell.attachments) {
     html = resolveAttachments(html, cell.attachments);
   }

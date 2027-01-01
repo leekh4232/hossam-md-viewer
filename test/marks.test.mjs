@@ -241,6 +241,11 @@ for (const [source, find, expected] of [
   ['| a \\| b | 값 |\n|---|---|\n| x \\| **y** \\| z | 값둘 |', '값둘', '| a \\| b | 값 |\n|---|---|\n| x \\| **y** \\| z | <mark>값둘</mark> |'],
   ['| a \\| b | 값 |\n|---|---|\n| x \\| y | 값둘 |', 'a | b', '| <mark>a \\| b</mark> | 값 |\n|---|---|\n| x \\| y | 값둘 |'],
   ['| a |\n|---|\n| x \\| **y** \\| z |', 'y', '| a |\n|---|\n| x \\| **<mark>y</mark>** \\| z |'],
+  // text beside formulas, and a formula itself
+  ['A &amp; $a_1$ 뒤 글', '글', 'A &amp; $a_1$ 뒤 <mark>글</mark>'],
+  ['앞\n$$\na\n$$\n뒤 글', '글', '앞\n$$\na\n$$\n뒤 <mark>글</mark>'],
+  ['| $|x|$ 라 | 값 |\n|---|---|\n| 1 | 2 |', '라', '| $|x|$ <mark>라</mark> | 값 |\n|---|---|\n| 1 | 2 |'],
+  ['값 $x$ 끝', 'x', '값 <mark>$x$</mark> 끝'],
 ]) {
   test(`marking "${find}" in ${JSON.stringify(source)}`, async () => {
     const { after, toast } = await mark(utf8(source), { find, button: yellow });

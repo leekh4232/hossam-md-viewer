@@ -1,0 +1,32 @@
+/* 마크다운의 수식. media/katex/katex.css 뒤에 읽음. 같은 규칙을 쓰는 다른 앱과 함께 쓰는 파일이라 이 사본만 고치지 않음 */
+.hv-math {
+  letter-spacing: 0;
+  word-spacing: 0;
+  overflow-wrap: normal;
+}
+.hv-math .katex {
+  color: inherit;
+}
+/* KaTeX 글꼴에 없는 한글은 본문 글꼴로 */
+.hv-math .hangul_fallback {
+  font-family: var(--np-text-font, sans-serif);
+}
+.hv-display {
+  display: block;
+  margin: 0.8em 0;
+  text-align: center;
+}
+.hv-display > .katex-display {
+  margin: 0;
+}
+/* 반으로 줄여도 넘치는 수식. 원래 크기로 두고 옆으로 넘겨 봄 */
+.hv-wide {
+  display: inline-block;
+  max-width: 100%;
+  overflow: auto hidden;
+  vertical-align: middle;
+}
+.hv-wide.hv-display {
+  display: block;
+  padding: 0.2em 0;
+}

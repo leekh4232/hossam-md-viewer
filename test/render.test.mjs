@@ -1,6 +1,7 @@
 // The renderer's HTML, without a browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { EXTENSION } from './browser.mjs';
@@ -56,4 +57,35 @@ test('a very large embedded image is drawn', () => {
   assert.ok(html.includes('<img src="data:image/png'));
   assert.match(html.slice(0, 200), /<h1>.*제목/);
   assert.match(html.slice(-200), /<h2>.*둘째/);
+});
+
+// ---------- formulas and diagrams ----------
+
+const { MathText, texOf } = await import(pathToFileURL(join(EXTENSION, 'math.js')).href);
+
+for (const { name, md, math } of JSON.parse(await readFile(new URL('math-cases.json', import.meta.url), 'utf8'))) {
+  test(`formulas: ${name}`, () => {
+    const text = new MathText();
+    const hidden = text.hide(md);
+    assert.equal(hidden.length, md.length);
+    assert.deepEqual(
+      text.formulas.map((formula) => ({ tex: texOf(formula), display: formula.display })),
+      math.map(({ tex, display = false }) => ({ tex, display }))
+    );
+  });
+}
+
+test('a hidden formula keeps its text from Markdown and the offsets after it', () => {
+  const math = new MathText();
+  const html = renderMarkdown('가 $a_i * b_i$ 나 **다**\n\n| x |\n| --- |\n| $|x|$ 라 |\n', { sourceMap: true, hide: (text) => math.hide(text) });
+  assert.equal(math.formulas.length, 2);
+  assert.doesNotMatch(html, /<em>/);
+  assert.match(html, /<!--w:16,21--><!--t:18-->다/);
+  assert.match(html, /<td><!--t:39-->[^|]{5} 라<\/td>/);
+});
+
+test('a mermaid block is wrapped and its source escaped', () => {
+  const html = renderMarkdown('```mermaid\ngraph TD; A["<b>가</b>"]-->B\n```\n');
+  assert.match(html, /<div class="v-diagram"><pre class="hljs"><code>graph TD; A\[&quot;&lt;b&gt;/);
+  assert.doesNotMatch(renderMarkdown('```js\n1\n```\n'), /v-diagram/);
 });
