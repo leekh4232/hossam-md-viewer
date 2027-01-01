@@ -3,6 +3,8 @@
 // and PDF export (plain or with a password).
 import { renderMarkdown, renderNotebook } from './vendor/render.js';
 import { sanitizeHtml } from './vendor/sanitize.js';
+import katex from './vendor/katex.js';
+import { HIDDEN, MathText, copyMath, fitMath, mathFonts, textOf } from './math.js';
 import { getOpenFile, putOpenFile } from './open-files.js';
 import { DEFAULTS, PAPER_SIZES, decodePath, loadSettings, saveSettings, splitTags } from './settings.js';
 import { THEMES, CODE_VARS, DOC_STYLES, themeById, styleById } from './themes.js';
@@ -54,6 +56,7 @@ function applyTheme(id) {
   $('v-theme-name').textContent = theme.label;
   $('v-theme-swatch').querySelectorAll('i').forEach((i, n) => (i.style.background = theme.swatch[n]));
   themeMenu.querySelectorAll('[data-theme-id]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.themeId === theme.id)));
+  void drawDiagrams();
 }
 
 function applyStyle(id) {
@@ -61,7 +64,7 @@ function applyStyle(id) {
   root.dataset.docStyle = style.id;
   $('v-style-name').textContent = style.label;
   styleMenu.querySelectorAll('[data-style-id]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.styleId === style.id)));
-  fitTables();
+  fitWidths();
 }
 
 // `shrink` px comes off both sizes: the PDF prints one level (PDF_SHRINK)
@@ -76,7 +79,15 @@ function applyFont(scale, shrink = 0) {
   $('v-font-reset').textContent = scale === 1 ? '원본' : `${Math.round(scale * 100)}%`;
   $('v-font-down').disabled = scale <= FONT_STEPS[0];
   $('v-font-up').disabled = scale >= FONT_STEPS[FONT_STEPS.length - 1];
+  fitWidths();
+}
+
+// Fits the tables, then the formulas: one in a table is shrunk only when the
+// table is still too wide. Paper cannot be scrolled, so there all of it shows.
+function fitWidths() {
+  doc.querySelectorAll('.hv-math').forEach((math) => (math.style.fontSize = ''));
   fitTables();
+  fitMath(doc, document.body.classList.contains('v-on-paper'));
 }
 
 // A table that fits on one line per cell gets snug leading columns and a last
@@ -473,13 +484,16 @@ function show(next, restoreScroll, anchor = '') {
   updateLiveBadge();
 
   let meta = [];
+  const shownDiagrams = sameFile ? [...doc.querySelectorAll(DIAGRAMS)].map((host) => host.shadowRoot?.innerHTML) : [];
+  const math = new MathText();
+  const drawing = { sourceMap: true, hide: (text) => math.hide(text) };
   try {
     let html;
     if (next.kind === 'ipynb') {
       const nb = parseNotebook(next.text);
       notebook = nb;
       html = renderNotebook(nb, {
-        sourceMap: true,
+        ...drawing,
         hideCodeCells: settings.hideCodeCells,
         hideOutputs: settings.hideOutputs,
         excludeCellTags: splitTags(settings.excludeCellTags),
@@ -487,10 +501,12 @@ function show(next, restoreScroll, anchor = '') {
       });
       meta = notebookMeta(nb);
     } else {
-      html = renderMarkdown(next.text, { sourceMap: true });
+      html = renderMarkdown(next.text, drawing);
       meta = markdownMeta(next.text);
     }
     doc.replaceChildren(holdImages(html));
+    splitRuns();
+    math.draw(doc, katex);
   } catch (error) {
     doc.innerHTML = `<h2>파일을 그리지 못했습니다</h2><pre>${escapeHtml(String(error?.message ?? error))}</pre>`;
   }
@@ -501,8 +517,11 @@ function show(next, restoreScroll, anchor = '') {
   $('v-pdf').disabled = false;
   $('v-pdf-lock').disabled = false;
 
+  // A changed diagram keeps its old picture until the new one is drawn.
+  doc.querySelectorAll(DIAGRAMS).forEach((host, i) => shownDiagrams[i] && fillDiagram(host, shownDiagrams[i]));
+  const diagramsReady = drawDiagrams();
   fixLinks();
-  fitTables();
+  fitWidths();
   buildToc(foldedIds);
   buildBookmarks();
   const target = anchor && performance.getEntriesByType('navigation')[0]?.type === 'navigate' ? findAnchor(anchor) : null;
@@ -510,16 +529,18 @@ function show(next, restoreScroll, anchor = '') {
   place();
   onScroll();
   refreshMinimap();
-  // The images push the text down as they come in.
+  // The formulas' fonts, the diagrams and the images push the text down as they come in.
   const before = gestures;
+  const settle = () => {
+    if (source === next && gestures === before) place();
+  };
+  void Promise.all([mathReady(), diagramsReady]).then(settle);
   void resolveImages()
     .then(() => {
       refreshMinimap();
       return imagesLoaded(10_000);
     })
-    .then(() => {
-      if (source === next && gestures === before) place();
-    });
+    .then(settle);
 }
 
 // Counts what the reader does, to leave the position alone once they move.
@@ -587,7 +608,7 @@ function fixLinks() {
   const used = new Map();
   doc.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
     if (h.id) return;
-    const base = slug(h.textContent) || 'section';
+    const base = slug(textOf(h)) || 'section';
     const n = used.get(base) ?? 0;
     used.set(base, n + 1);
     h.id = n ? `${base}-${n}` : base;
@@ -732,6 +753,112 @@ function imagesLoaded(limit) {
   );
   return Promise.race([Promise.all(jobs), sleep(limit)]);
 }
+
+// ---------- formulas and diagrams ----------
+
+// Formulas are hidden from the Markdown renderer and drawn in the finished page
+// (math.js). Each splits the text run it stands in, so what follows it gets its
+// own "t" comment (parseMapped in src/render.ts); a formula in a line gets an
+// "a" comment, to be marked whole.
+function splitRuns() {
+  const walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
+  const runs = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const note = node.previousSibling;
+    if (note?.nodeType === Node.COMMENT_NODE && note.data.startsWith('t:') && node.data.search(HIDDEN) >= 0) runs.push([node, note]);
+  }
+  for (const [node, note] of runs) {
+    const { data } = node;
+    const spots = spotsOf(data, markdownOf(node).text, note.data.slice(2).split(',').map(Number));
+    const parts = [];
+    const add = (kind, places, piece) => piece && parts.push(document.createComment(`${kind}:${places.map((i) => spots[i].at)}`), piece);
+    const addText = (from, to) => {
+      const piece = data.slice(from, to);
+      add('t', [from, ...[...piece.matchAll(/\n/g)].map(({ index }) => from + index + 1)], piece);
+    };
+    let end = 0;
+    for (const { 0: covered, index } of data.matchAll(HIDDEN)) {
+      addText(end, index);
+      end = index + covered.length;
+      if (covered.includes('\n')) addText(index, end);
+      else add('a', [index, end], covered);
+    }
+    addText(end, data.length);
+    note.remove();
+    node.replaceWith(...parts);
+  }
+}
+
+// Resolves once the formulas have their fonts and are fitted with them.
+async function mathReady() {
+  if (!doc.querySelector('.hv-math')) return;
+  await mathFonts();
+  fitWidths();
+}
+
+// A diagram is drawn in the shadow tree of its block, out of reach of the page's
+// styles (and the page out of its own), while the source stays in the document.
+const DIAGRAMS = '.jp-MarkdownCell .v-diagram';
+const DIAGRAM_CSS = `
+  :host { display: block; margin: 1em 0; contain: content; }
+  div { all: initial; display: block; }
+  svg { display: block; max-width: 100%; height: auto; max-height: var(--v-diagram-h); margin: auto; }`;
+const drawn = new Map(); // source -> { light, dark }: SVG, '' if it cannot be drawn, or a promise of them
+
+function fillDiagram(host, html) {
+  const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
+  shadow.innerHTML = html;
+  shadow.querySelectorAll('a').forEach((a) => a.setAttribute('target', '_blank'));
+}
+
+// Shows the diagrams drawn already in the tone of the colour theme. One that
+// cannot be drawn shows its source (the slot).
+function showDiagrams(within = doc) {
+  for (const host of within.querySelectorAll(DIAGRAMS)) {
+    const svg = drawn.get(host.textContent)?.[root.dataset.viewerBase];
+    if (typeof svg === 'string') fillDiagram(host, svg ? `<style>${DIAGRAM_CSS}</style><div>${svg}</div>` : '<slot></slot>');
+  }
+}
+
+async function drawDiagrams() {
+  showDiagrams();
+  if (await prepareDiagrams(root.dataset.viewerBase)) {
+    showDiagrams();
+    refreshMinimap();
+  }
+  void prepareDiagrams('light'); // for paper: printing does not wait
+}
+
+// Draws the diagrams not drawn yet in a tone; whether there were any.
+async function prepareDiagrams(tone) {
+  const texts = new Set([...doc.querySelectorAll(DIAGRAMS)].map((host) => host.textContent));
+  for (const text of drawn.keys()) if (!texts.has(text)) drawn.delete(text);
+  let added = false;
+  for (const text of texts) {
+    if (!drawn.has(text)) drawn.set(text, {});
+    const tones = drawn.get(text);
+    if (typeof tones[tone] === 'string') continue;
+    added = true;
+    tones[tone] ??= import('./vendor/diagram.js').then(({ drawDiagram }) => drawDiagram(text, tone));
+    tones[tone] = await tones[tone];
+  }
+  return added;
+}
+
+// Formulas are copied as they were written, and so are the diagrams, whose
+// source is not on screen for Chrome to copy.
+doc.addEventListener('copy', (event) => {
+  copyMath(event);
+  const selection = getSelection();
+  if (event.defaultPrevented || !selection.rangeCount) return;
+  const content = document.createElement('div');
+  content.append(selection.getRangeAt(0).cloneContents());
+  if (!content.querySelector('.v-diagram')) return;
+  event.clipboardData.setData('text/plain', content.textContent);
+  event.clipboardData.setData('text/html', content.innerHTML);
+  event.preventDefault();
+});
 
 // ---------- live reload ----------
 
@@ -903,7 +1030,7 @@ function buildToc(foldedIds = []) {
     const level = Number(h.tagName[1]);
     const a = document.createElement('a');
     a.className = 'v-node';
-    a.title = h.textContent.trim();
+    a.title = textOf(h).trim();
     a.dataset.level = String(level - minLevel + 1);
     a.dataset.depth = String(level - minLevel);
     a.style.setProperty('--depth', a.dataset.depth);
@@ -1044,6 +1171,7 @@ function refreshMinimap() {
   if (!width) return;
   mmContent.innerHTML = `<article class="np-document">${doc.innerHTML}</article>`;
   mmContent.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+  showDiagrams(mmContent);
   mmContent.style.width = `${width}px`;
   mmScale = minimap.clientWidth / width;
   mmContent.style.transform = `scale(${mmScale})`;
@@ -1116,8 +1244,8 @@ function buildBookmarks() {
   bookmarks.textContent = '';
   const items = []; // { first, last, block, color, text }
   for (const mark of source ? doc.querySelectorAll('mark') : []) {
-    const text = mark.textContent.trim();
-    if (!text) continue;
+    const text = textOf(mark);
+    if (!text.trim()) continue;
     const block = mark.closest(BLOCKS);
     const color = getComputedStyle(mark).backgroundColor;
     const prev = items[items.length - 1];
@@ -1126,12 +1254,12 @@ function buildBookmarks() {
       gap.setStartAfter(prev.last);
       gap.setEndBefore(mark);
       if (!gap.toString().trim()) {
-        prev.text += gap.toString() + mark.textContent;
+        prev.text += gap.toString() + text;
         prev.last = mark;
         continue;
       }
     }
-    items.push({ first: mark, last: mark, block, color, text: mark.textContent });
+    items.push({ first: mark, last: mark, block, color, text });
   }
   $('v-bm-count').textContent = String(items.length);
   if (items.length === 0) {
@@ -1155,7 +1283,7 @@ function buildBookmarks() {
     if (heading && !heading.contains(item.first)) {
       const where = document.createElement('span');
       where.className = 'v-bm-where';
-      where.textContent = heading.textContent.trim();
+      where.textContent = textOf(heading).trim();
       a.appendChild(where);
     }
     a.addEventListener('click', () => scrollToMark(item.first));
@@ -1201,7 +1329,7 @@ let resizeTimer = 0;
 const resized = new ResizeObserver(() => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    fitTables();
+    fitWidths();
     refreshMinimap();
     if (picked) openMarker(); // follows its text
   }, 120);
@@ -1273,6 +1401,7 @@ function paperMode() {
   const page = pageSetup();
   if (settings.pdfLook !== 'screen') applyTheme('light');
   root.style.setProperty('--v-page-w', `${(page.width - 2 * page.margin) * 96}px`);
+  root.style.setProperty('--v-page-h', `${(page.height - 2 * page.margin) * 96}px`);
   document.body.classList.add('v-on-paper');
   applyFont(1, PDF_SHRINK);
   return () => {
@@ -1300,7 +1429,7 @@ async function exportPdf(password = '') {
     await codeThemeLoaded();
     // Two frames for the new look; a tab in the background gets none.
     await Promise.race([new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), sleep(300)]);
-    await resolveImages();
+    await Promise.all([resolveImages(), mathReady(), drawDiagrams()]);
     doc.querySelectorAll('img').forEach((img) => (img.loading = 'eager'));
     await imagesLoaded(10_000);
     const page = pageSetup();
@@ -1510,9 +1639,15 @@ function sourceSpots(line, text, at) {
   return [...spots, { at, same: true }];
 }
 
+// The same for a whole text run, whose lines start at `starts`. A line's end
+// stands for its line break, so the places are the run's own.
+function spotsOf(data, text, starts) {
+  return data.split('\n').flatMap((line, i) => sourceSpots(line, text, starts[i]));
+}
+
 // The selected text as units that can be wrapped in the source: a text run
-// (the part selected, without the spaces around it), or a whole code span or
-// escaped character. `a` and `b` are the unit's offsets in its Markdown.
+// (the part selected, without the spaces around it), or a whole code span,
+// escaped character or formula. `a` and `b` are the unit's offsets in its Markdown.
 function pick(range) {
   const root = range.commonAncestorContainer;
   const nodes = [];
@@ -1526,6 +1661,15 @@ function pick(range) {
   const covered = new Map(); // text node -> whether all of it is selected
   const add = (node, top, cell, a, b) => units.push({ node, cell, a, b, parent: top.parentElement, block: top.parentElement.closest(BLOCKS) });
   for (const node of nodes) {
+    const math = node.parentElement.closest('.hv-math');
+    if (math) {
+      const place = /^a:(\d+),(\d+)$/.exec(math.previousSibling?.data);
+      if (!place || covered.has(node)) continue;
+      const walker = document.createTreeWalker(math, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) covered.set(walker.currentNode, true);
+      add(math, math, markdownOf(math).cell, Number(place[1]), Number(place[2]));
+      continue;
+    }
     const from = node === range.startContainer ? range.startOffset : 0;
     const to = node === range.endContainer ? range.endOffset : node.length;
     if (from >= to) continue;
@@ -1542,8 +1686,7 @@ function pick(range) {
     const start = from + part.length - part.trimStart().length;
     const end = to - (part.length - part.trimEnd().length);
     if (start >= end) continue;
-    // A line's end stands for its line break, so the places are the node's own.
-    const spots = node.data.split('\n').flatMap((line, i) => sourceSpots(line, text, at[i]));
+    const spots = spotsOf(node.data, text, at);
     if (spots.slice(start, end).every((spot) => spot.same)) add(node, node, cell, spots[start].at, spots[end].at);
   }
   return { range, units, covered };
@@ -1626,9 +1769,11 @@ function emphasisAsTags(units, pieces) {
 // emphasis that the mark had broken, so signs may go from the text.
 function keepsShape(edits, erasing) {
   const draw = (text) => {
+    const math = new MathText();
+    const options = { sourceMap: true, hide: (part) => math.hide(part) };
     const template = document.createElement('template');
     template.innerHTML =
-      source.kind === 'md' ? renderMarkdown(text, { sourceMap: true }) : renderNotebook({ cells: [{ cell_type: 'markdown', source: text }] }, { sourceMap: true });
+      source.kind === 'md' ? renderMarkdown(text, options) : renderNotebook({ cells: [{ cell_type: 'markdown', source: text }] }, options);
     template.content.querySelectorAll('b, i, u, mark').forEach((el) => el.replaceWith(...el.childNodes));
     const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_COMMENT);
     const notes = [];

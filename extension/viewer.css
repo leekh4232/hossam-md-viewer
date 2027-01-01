@@ -1270,7 +1270,7 @@ body:not(.v-right-open) #v-right {
   .np-document :is(h1, h2, h3, h4, h5, h6) {
     break-after: avoid;
   }
-  .np-document :is(img, svg, figure, tr, blockquote) {
+  .np-document :is(img, svg, figure, tr, blockquote, .hv-display, .v-diagram) {
     break-inside: avoid;
   }
   .jp-PageBreakBefore {
@@ -1346,6 +1346,15 @@ html[data-table-nowrap="first"] .np-document table.v-wrap :is(th, td):first-chil
 }
 .np-document table.v-break :is(th, td) {
   overflow-wrap: anywhere;
+}
+/* styles.css sizes the SVGs of a document; KaTeX sizes those in its formulas. */
+.np-document .hv-math svg {
+  max-width: none;
+  height: inherit;
+}
+/* A diagram taller than the page would be cut. */
+.v-on-paper .v-diagram {
+  --v-diagram-h: calc(var(--v-page-h) * 0.95);
 }
 /* While a PDF is made the document is as wide as the page's text. */
 @media screen {

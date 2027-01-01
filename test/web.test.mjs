@@ -13,6 +13,7 @@ before(async () => {
     hits[path] = (hits[path] ?? 0) + 1;
     if (path === '/euc.md') reply.setHeader('content-type', 'text/plain; charset=EUC-KR').end(Buffer.from([0xc7, 0xd1, 0xb1, 0xdb]));
     else if (path === '/latin.md') reply.setHeader('content-type', 'text/plain; charset=iso-8859-1').end(Buffer.from([0x63, 0x61, 0x66, 0xe9]));
+    else if (path === '/math.md') reply.setHeader('content-type', 'text/plain; charset=utf-8').end('값 $x$\n\n```mermaid\nflowchart LR\n  A[가] --> B\n```\n');
     else if (path === '/slow.md' && hits[path] > 1) reply.writeHead(200, { 'content-type': 'text/plain' }).write('# 앞\n'); // never ends
     else reply.setHeader('content-type', 'text/plain; charset=utf-8').end('# 웹 글\n');
   });
@@ -44,6 +45,12 @@ for (const [path, title, shown] of [
     await page.close();
   });
 }
+
+test('formulas and diagrams of a web document are drawn', async () => {
+  const page = await chrome.open(`${base}/math.md`);
+  await page.until(`document.querySelector('#v-doc .hv-math .katex') && document.querySelector('#v-doc .v-diagram')?.shadowRoot?.querySelector('svg')`);
+  await page.close();
+});
 
 test('a server that does not finish says so, first that it is waiting', async () => {
   const page = await chrome.open(`${base}/slow.md`, {
